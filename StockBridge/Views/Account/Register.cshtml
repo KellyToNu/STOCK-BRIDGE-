@@ -1,0 +1,99 @@
+@model RegisterViewModel
+@{ ViewData["Title"] = "Đăng ký doanh nghiệp"; }
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <h2 class="section-title">Đăng ký tài khoản doanh nghiệp</h2>
+            <p class="text-muted">Chỉ doanh nghiệp, hộ kinh doanh có đăng ký hợp pháp mới được giao dịch trên StockBridge. Sau khi đăng ký, hãy tải giấy phép kinh doanh để được xác minh.</p>
+            <form asp-action="Register" method="post" class="card shadow-sm">
+                <div class="card-body p-4">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger small" ></div>
+
+                    <h5 class="mb-3"><span class="step-dot">1</span> Thông tin doanh nghiệp</h5>
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label asp-for="CompanyName" class="form-label"></label>
+                            <input asp-for="CompanyName" class="form-control" />
+                            <span asp-validation-for="CompanyName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="TaxCode" class="form-label"></label>
+                            <input asp-for="TaxCode" class="form-control" placeholder="0312345678" />
+                            <span asp-validation-for="TaxCode" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Representative" class="form-label"></label>
+                            <input asp-for="Representative" class="form-control" />
+                            <span asp-validation-for="Representative" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Phone" class="form-label"></label>
+                            <input asp-for="Phone" class="form-control" />
+                            <span asp-validation-for="Phone" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-8">
+                            <label asp-for="Address" class="form-label"></label>
+                            <input asp-for="Address" class="form-control" />
+                            <span asp-validation-for="Address" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Region" class="form-label"></label>
+                            <select asp-for="Region" asp-items="@(new SelectList(Ui.Regions))" class="form-select"></select>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Industry" class="form-label"></label>
+                            <input asp-for="Industry" class="form-control" placeholder="VD: Sản xuất bao bì, bán sỉ văn phòng phẩm" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label d-block">Vai trò trên sàn</label>
+                            <div class="form-check form-check-inline">
+                                <input asp-for="CanSell" class="form-check-input" /><label asp-for="CanSell" class="form-check-label"></label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input asp-for="CanBuy" class="form-check-input" /><label asp-for="CanBuy" class="form-check-label"></label>
+                            </div>
+                            <div><span asp-validation-for="CanSell" class="text-danger small"></span></div>
+                        </div>
+                    </div>
+
+                    <h5 class="mt-4 mb-3"><span class="step-dot">2</span> Tài khoản đăng nhập</h5>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="FullName" class="form-label"></label>
+                            <input asp-for="FullName" class="form-control" />
+                            <span asp-validation-for="FullName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Email" class="form-label"></label>
+                            <input asp-for="Email" class="form-control" />
+                            <span asp-validation-for="Email" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Password" class="form-label"></label>
+                            <input asp-for="Password" class="form-control" />
+                            <span asp-validation-for="Password" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="ConfirmPassword" class="form-label"></label>
+                            <input asp-for="ConfirmPassword" class="form-control" />
+                            <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="form-check mt-4">
+                        <input asp-for="AcceptTerms" class="form-check-input" />
+                        <label class="form-check-label" asp-for="AcceptTerms">
+                            Tôi đồng ý với <a asp-controller="Home" asp-action="Terms" target="_blank">điều khoản sử dụng và biểu phí</a> của StockBridge
+                        </label>
+                        <div><span asp-validation-for="AcceptTerms" class="text-danger small"></span></div>
+                    </div>
+                </div>
+                <div class="card-footer bg-white p-4 d-flex justify-content-between align-items-center">
+                    <span class="small">Đã có tài khoản? <a asp-action="Login">Đăng nhập</a></span>
+                    <button class="btn btn-primary px-4">Đăng ký</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

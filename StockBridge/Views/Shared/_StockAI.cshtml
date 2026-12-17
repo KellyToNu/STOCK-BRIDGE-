@@ -1,0 +1,22 @@
+@* Khung chat trợ lý StockAI (luật + tìm kiếm từ khóa, không gọi API ngoài) *@
+<div class="stockai" id="stockai">
+    <button type="button" class="stockai-bubble" id="stockaiToggle" aria-expanded="false" aria-controls="stockaiPanel" title="Trợ lý StockAI">
+        <i class="bi bi-robot"></i><span class="stockai-bubble-text">StockAI</span>
+    </button>
+    <section class="stockai-panel" id="stockaiPanel" hidden aria-label="Trợ lý StockAI">
+        <header>
+            <div class="d-flex align-items-center gap-2">
+                <span class="stockai-avatar"><i class="bi bi-robot"></i></span>
+                <div><strong>StockAI</strong><div class="small opacity-75">Trợ lý mua bán hàng tồn kho</div></div>
+            </div>
+            <button type="button" class="btn-close btn-close-white" id="stockaiClose" aria-label="Đóng"></button>
+        </header>
+        <div class="stockai-body" id="stockaiBody" aria-live="polite"></div>
+        <div class="stockai-chips" id="stockaiChips"></div>
+        <form class="stockai-input" id="stockaiForm" autocomplete="off">
+            @Html.AntiForgeryToken()
+            <input id="stockaiText" maxlength="300" placeholder="Hỏi StockAI: cách mua, cọc, tìm giấy A4..." aria-label="Câu hỏi cho StockAI" />
+            <button class="btn btn-primary btn-sm" aria-label="Gửi"><i class="bi bi-send"></i></button>
+        </form>
+    </section>
+</div>

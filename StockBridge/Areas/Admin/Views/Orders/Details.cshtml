@@ -1,0 +1,66 @@
+@model Order
+@{ ViewData["Title"] = "Giao dịch " + Model.Code; }
+<a asp-action="Index" class="small"><i class="bi bi-arrow-left"></i> Danh sách giao dịch</a>
+<div class="row g-4 mt-1">
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-between"><h5>@Model.Lot?.Title</h5><span class="badge @Ui.Badge(Model.Status) align-self-start">@Model.Status.Name()</span></div>
+                <table class="table table-sm mb-0">
+                    <tr><th>Bên bán</th><td>@Model.SellerCompany?.Name (@Model.SellerCompany?.AnonCode)</td></tr>
+                    <tr><th>Bên mua</th><td>@Model.BuyerCompany?.Name (@Model.BuyerCompany?.AnonCode)</td></tr>
+                    <tr><th>Số lượng × đơn giá</th><td>@Format.Num(Model.Quantity) × @Format.Vnd(Model.UnitPrice)</td></tr>
+                    <tr><th>Giá trị giao dịch</th><td class="fw-bold">@Format.Vnd(Model.Total)</td></tr>
+                    <tr><th>Cọc @Model.DepositPercent%</th><td>@Format.Vnd(Model.DepositAmount)</td></tr>
+                    <tr><th>Phí sàn 7%</th><td>@Format.Vnd(Model.PlatformFee) @(Model.Status == OrderStatus.Completed ? "(đã thu, trừ vào tiền cọc)" : "(trừ vào cọc khi hoàn cho NCC)")</td></tr>
+                    <tr><th>Hoàn cọc cho NCC</th><td>@Format.Vnd(Model.DepositAmount) − @Format.Vnd(Model.PlatformFee) = <strong>@Format.Vnd(Model.PayoutAmount)</strong></td></tr>
+                    <tr><th>TK nhận tiền của NCC</th><td>@(Model.SellerCompany?.HasPayoutAccount == true ? $"{Model.SellerCompany.BankName} · {Model.SellerCompany.BankAccountNo} · {Model.SellerCompany.BankAccountName}" : "Chưa khai báo")</td></tr>
+                    <tr><th>Nguồn</th><td>@(Model.RfqId.HasValue ? $"RFQ #{Model.RfqId}" : "Mua ngay")</td></tr>
+                </table>
+            </div>
+        </div>
+        @if (Model.Status is OrderStatus.DepositSubmitted or OrderStatus.InvoiceSubmitted or OrderStatus.InvoiceApproved)
+        {
+            <div class="card mb-4 border-warning"><div class="card-body">
+                <h6><i class="bi bi-hourglass-split"></i> Việc cần Admin xử lý</h6>
+                <partial name="~/Areas/Admin/Views/Settlement/_Actions.cshtml" model="Model" />
+            </div></div>
+        }
+        <div class="card mb-4">
+            <div class="card-body">
+                <h6>Hóa đơn &amp; hoàn cọc</h6>
+                <ul class="small mb-0">
+                    <li>Hóa đơn điện tử: @if (Model.InvoicePath != null) { <span>số @Model.InvoiceNo · @Format.Date(Model.InvoiceDate) · <a href="@Model.InvoicePath" target="_blank">xem</a></span> } else { <span class="text-muted">chưa có</span> }</li>
+                    <li>Minh chứng hoàn cọc: @if (Model.PayoutProofPath != null) { <span>@Format.Stamp(Model.PayoutAt ?? DateTime.Now) @(Model.PayoutReference != null ? "· mã " + Model.PayoutReference : "") · <a href="@Model.PayoutProofPath" target="_blank">xem</a></span> } else { <span class="text-muted">chưa có</span> }</li>
+                    @if (Model.RejectReason != null) { <li class="text-danger">Lý do từ chối gần nhất: @Model.RejectReason</li> }
+                </ul>
+            </div>
+        </div>
+        <div class="card mb-4">
+            <div class="card-body">
+                <h6>Chứng từ cọc</h6>
+                @if (!Model.DepositProofs.Any()) { <p class="small text-muted mb-0">Chưa có.</p> }
+                <ul class="mb-0">
+                    @foreach (var p in Model.DepositProofs) { <li>@Format.Vnd(p.Amount) · @Format.Date(p.TransferDate) · <a href="@p.FilePath" target="_blank">xem</a></li> }
+                </ul>
+            </div>
+        </div>
+        @if (Model.Reviews.Any())
+        {
+            <div class="card"><div class="card-body"><h6>Đánh giá</h6>
+                @foreach (var r in Model.Reviews) { <div class="small">@r.Rating★ · @r.Comment</div> }
+            </div></div>
+        }
+    </div>
+    <div class="col-lg-4">
+        <div class="card"><div class="card-body">
+            <h6>Lịch sử trạng thái</h6>
+            <ul class="timeline">
+                @foreach (var h in Model.History.OrderBy(h => h.ChangedAt).ThenBy(h => h.Id))
+                {
+                    <li><div class="small fw-semibold">@h.Status.Name()</div><div class="small text-muted">@Format.Stamp(h.ChangedAt) · @h.ChangedBy</div>@if (h.Note != null) { <div class="small">@h.Note</div> }</li>
+                }
+            </ul>
+        </div></div>
+    </div>
+</div>

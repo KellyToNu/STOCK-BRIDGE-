@@ -1,0 +1,45 @@
+@model List<Lot>
+@{
+    ViewData["Title"] = "Kiểm duyệt lô hàng";
+    var current = ViewBag.Status as LotStatus?;
+    var counts = (Dictionary<LotStatus, int>)ViewBag.Counts;
+}
+<div class="d-flex flex-wrap gap-2 justify-content-between mb-3">
+    <ul class="nav nav-pills small">
+        <li class="nav-item"><a class="nav-link @(current == null ? "active" : "")" asp-action="Index" asp-route-status="all">Tất cả</a></li>
+        @foreach (var s in Enum.GetValues<LotStatus>())
+        {
+            <li class="nav-item">
+                <a class="nav-link @(current == s ? "active" : "")" asp-action="Index" asp-route-status="@s">
+                    @s.Name() <span class="badge text-bg-light">@(counts.TryGetValue(s, out var n) ? n : 0)</span>
+                </a>
+            </li>
+        }
+    </ul>
+    <form method="get" class="d-flex gap-2">
+        <input type="hidden" name="status" value="@(current?.ToString() ?? "all")" />
+        <input name="q" value="@ViewBag.Q" class="form-control form-control-sm" placeholder="Tên lô, mã lô" />
+        <button class="btn btn-sm btn-primary">Tìm</button>
+    </form>
+</div>
+<div class="card table-responsive">
+    <table class="table align-middle mb-0">
+        <thead class="table-light"><tr><th>Lô hàng</th><th>Bên bán</th><th>Số lượng</th><th>Đơn giá</th><th>Ảnh / CT</th><th>Cập nhật</th><th>Trạng thái</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var l in Model)
+            {
+                <tr>
+                    <td><div class="fw-semibold">@l.Title</div><div class="small text-muted">@l.Code · @l.Category?.Name</div></td>
+                    <td class="small">@l.Company?.Name<br /><span class="badge @Ui.Badge(l.Company!.Status)">@l.Company.Status.Name()</span></td>
+                    <td>@Format.Num(l.Quantity) @l.Unit</td>
+                    <td>@Format.Vnd(l.UnitPrice)</td>
+                    <td>@l.Images.Count</td>
+                    <td class="small">@Format.Stamp(l.UpdatedAt)</td>
+                    <td><span class="badge @Ui.Badge(l.Status)">@l.Status.Name()</span></td>
+                    <td><a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@l.Id">Xem xét</a></td>
+                </tr>
+            }
+            @if (!Model.Any()) { <tr><td colspan="8" class="text-muted small">Không có lô hàng nào.</td></tr> }
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,26 @@
+@model List<Order>
+@{ ViewData["Title"] = "Hoàn cọc cho nhà cung cấp"; var done = (List<Order>)ViewBag.Done; }
+<p class="text-muted small">Hóa đơn đã được duyệt: chuyển trả tiền cọc cho nhà cung cấp sau khi trừ phí sàn 7% trên giá trị giao dịch, rồi tải minh chứng chuyển khoản. Minh chứng hiển thị cho cả bên mua và nhà cung cấp; đơn chuyển sang Hoàn tất.</p>
+@if (!Model.Any()) { <div class="alert alert-light border">Không có đơn nào đang chờ hoàn cọc.</div> }
+@foreach (var o in Model)
+{
+    <div class="card mb-3"><div class="card-body">
+        <partial name="_OrderHead" model="o" />
+        <partial name="_Actions" model="o" />
+    </div></div>
+}
+@if (done.Any())
+{
+    <h6 class="mt-4">Đã hoàn cọc</h6>
+    <div class="card table-responsive"><table class="table table-sm align-middle mb-0">
+        <thead class="table-light"><tr><th>Mã</th><th>Nhà cung cấp</th><th>Tiền cọc</th><th>Phí sàn 7%</th><th>Đã hoàn</th><th>Ngày</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var o in done)
+        {
+            <tr><td><a asp-controller="Orders" asp-action="Details" asp-route-id="@o.Id">@o.Code</a></td><td class="small">@o.SellerCompany?.Name</td>
+                <td>@Format.Vnd(o.DepositAmount)</td><td>@Format.Vnd(o.PlatformFee)</td><td class="fw-semibold text-success">@Format.Vnd(o.PayoutAmount)</td>
+                <td class="small">@Format.Date(o.PayoutAt)</td><td><a href="@o.PayoutProofPath" target="_blank" class="small">minh chứng</a></td></tr>
+        }
+        </tbody>
+    </table></div>
+}

@@ -1,0 +1,200 @@
+@using Microsoft.AspNetCore.Identity
+@inject SignInManager<ApplicationUser> SignInManager
+@inject Microsoft.Extensions.Configuration.IConfiguration Config
+@{
+    var signedIn = SignInManager.IsSignedIn(User);
+    var tet = Config.GetValue<bool>("Theme:Tet");
+    var isAdmin = User.IsInRole(AppRoles.Admin);
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - StockBridge</title>
+    <link rel="icon" href="~/img/logo.svg" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="@(tet ? "theme-tet" : "") @ViewData["BodyClass"]">
+    @if (tet)
+    {
+        <div class="tet-ribbon" role="note">
+            <span class="tet-flower" aria-hidden="true"></span>
+            <span>Chúc mừng năm mới <strong>Đinh Mùi 2027</strong> · An khang thịnh vượng – Vạn sự như ý</span>
+            <span class="tet-flower" aria-hidden="true"></span>
+        </div>
+    }
+    <header class="sb-header-wrap sticky-top">
+        <div class="sb-topbar d-none d-md-block">
+            <div class="container d-flex justify-content-between align-items-center">
+                <div class="d-flex gap-3">
+                    <a asp-controller="MyLots" asp-action="Create"><i class="bi bi-shop"></i> Kênh người bán</a>
+                    <span class="sep"></span>
+                    <a asp-controller="Home" asp-action="HowItWorks">Cách hoạt động</a>
+                    <span class="sep"></span>
+                    <a asp-controller="Home" asp-action="Terms">Điều khoản &amp; biểu phí</a>
+                </div>
+                <div class="d-flex gap-3 align-items-center">
+                    <span><i class="bi bi-shield-check"></i> Doanh nghiệp đã xác minh</span>
+                    <span class="sep"></span>
+                    <span><i class="bi bi-headset"></i> 1900 0000</span>
+                    <span class="sep"></span>
+                    @if (!signedIn)
+                    {
+                        <a class="fw-semibold" asp-controller="Account" asp-action="Register">Đăng ký</a>
+                        <span class="sep"></span>
+                        <a class="fw-semibold" asp-controller="Account" asp-action="Login">Đăng nhập</a>
+                    }
+                    else
+                    {
+                        <div class="dropdown">
+                            <a href="#" class="dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-person-circle"></i> @User.Identity?.Name</a>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                @if (isAdmin)
+                                {
+                                    <li><a class="dropdown-item" asp-area="Admin" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-speedometer2"></i> Trang quản trị</a></li>
+                                }
+                                else
+                                {
+                                    <li><a class="dropdown-item" asp-controller="Company" asp-action="Profile"><i class="bi bi-building"></i> Hồ sơ doanh nghiệp</a></li>
+                                    <li><a class="dropdown-item" asp-controller="MyLots" asp-action="Index"><i class="bi bi-box-seam"></i> Lô hàng của tôi</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Orders" asp-action="Index"><i class="bi bi-receipt"></i> Đơn giao dịch</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Chat" asp-action="Index"><i class="bi bi-chat-dots"></i> Tin nhắn</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Rfqs" asp-action="Index"><i class="bi bi-chat-square-quote"></i> Yêu cầu báo giá (RFQ)</a></li>
+                                    <li><a class="dropdown-item" asp-controller="Complaints" asp-action="Index"><i class="bi bi-flag"></i> Khiếu nại</a></li>
+                                }
+                                <li><hr class="dropdown-divider" /></li>
+                                <li><form asp-area="" asp-controller="Account" asp-action="Logout" method="post"><button class="dropdown-item"><i class="bi bi-box-arrow-right"></i> Đăng xuất</button></form></li>
+                            </ul>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="sb-mainbar">
+            @if (tet)
+            {
+                <div class="tet-lanterns" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            }
+            <div class="container">
+                <div class="row align-items-center g-2 g-lg-4">
+                    <div class="col-auto">
+                        <a class="sb-brand" asp-area="" asp-controller="Home" asp-action="Index">
+                            <span class="sb-logo"><img src="~/img/logo.svg" alt="" /></span>
+                            <span class="brand-text">Stock<span>Bridge</span></span>
+                        </a>
+                    </div>
+                    <div class="col-12 col-lg order-last order-lg-0" style="min-width:0">
+                        <form class="sb-search" asp-area="" asp-controller="Lots" asp-action="Index" method="get" role="search">
+                            <input name="q" value="@Context.Request.Query["q"]" placeholder="Tìm lô hàng tồn kho: giấy A4, thùng carton, áo sơ mi..." aria-label="Tìm lô hàng" />
+                            <button type="submit" aria-label="Tìm"><i class="bi bi-search"></i></button>
+                        </form>
+                        <div class="sb-chips d-none d-md-flex">
+                            @foreach (var kw in new[] { "Giấy A4", "Thùng carton", "Áo sơ mi", "Băng keo", "Hộp nhựa", "Giày búp bê", "Nước rửa tay" })
+                            {
+                                <a asp-area="" asp-controller="Lots" asp-action="Index" asp-route-q="@kw">@kw</a>
+                            }
+                        </div>
+                    </div>
+                    <div class="col-auto ms-auto ms-lg-0 d-flex gap-1 sb-actions">
+                        @if (signedIn)
+                        {
+                            <div class="dropdown sb-notif" id="notifBell">
+                                <a href="/Notifications" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="Thông báo">
+                                    <i class="bi bi-bell"></i><span>Thông báo</span>
+                                    <b class="sb-badge js-notif-count" hidden></b>
+                                </a>
+                                <div class="dropdown-menu dropdown-menu-end sb-notif-panel">
+                                    <div class="sb-notif-head">Thông báo mới nhận</div>
+                                    <div class="sb-notif-list" id="notifList"><div class="sb-notif-empty"><span class="spinner-border spinner-border-sm"></span></div></div>
+                                    <a class="sb-notif-all" href="/Notifications">Xem tất cả</a>
+                                </div>
+                                <div hidden>@Html.AntiForgeryToken()</div>
+                            </div>
+                        }
+                        @if (isAdmin)
+                        {
+                            <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" title="Quản trị"><i class="bi bi-speedometer2"></i><span>Quản trị</span></a>
+                        }
+                        else
+                        {
+                            @if (signedIn)
+                            {
+                                <a asp-area="" asp-controller="Chat" asp-action="Index" title="Tin nhắn" class="sb-msg"><i class="bi bi-chat-dots"></i><span>Tin nhắn</span><b class="sb-badge js-chat-count" hidden></b></a>
+                            }
+                            <a asp-area="" asp-controller="Rfqs" asp-action="Index" title="Yêu cầu báo giá" class="d-none d-sm-flex"><i class="bi bi-chat-square-quote"></i><span>RFQ</span></a>
+                            <a asp-area="" asp-controller="Orders" asp-action="Index" title="Đơn giao dịch"><i class="bi bi-receipt"></i><span>Đơn hàng</span></a>
+                        }
+                        @if (!signedIn)
+                        {
+                            <a class="d-md-none" asp-area="" asp-controller="Account" asp-action="Login" title="Đăng nhập"><i class="bi bi-person-circle"></i><span>Đăng nhập</span></a>
+                        }
+                        else
+                        {
+                            <div class="dropdown d-md-none">
+                                <a href="#" data-bs-toggle="dropdown" title="Tài khoản"><i class="bi bi-person-circle"></i><span>Tôi</span></a>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><span class="dropdown-item-text small text-muted">@User.Identity?.Name</span></li>
+                                    @if (!isAdmin)
+                                    {
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="Company" asp-action="Profile">Hồ sơ doanh nghiệp</a></li>
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="Rfqs" asp-action="Index">Yêu cầu báo giá (RFQ)</a></li>
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="MyLots" asp-action="Index">Lô hàng của tôi</a></li>
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="MyLots" asp-action="Create">Đăng lô hàng</a></li>
+                                        <li><a class="dropdown-item" asp-area="" asp-controller="Complaints" asp-action="Index">Khiếu nại</a></li>
+                                    }
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li><form asp-area="" asp-controller="Account" asp-action="Logout" method="post"><button class="dropdown-item">Đăng xuất</button></form></li>
+                                </ul>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="pb-5 sb-main">
+        <partial name="_Flash" />
+        @RenderBody()
+    </main>
+
+    <partial name="_Footer" />
+
+    <nav class="sb-tabbar d-lg-none">
+        <a asp-area="" asp-controller="Home" asp-action="Index" class="@(controller == "Home" ? "active" : "")"><i class="bi bi-house-door"></i><span>Trang chủ</span></a>
+        <a asp-area="" asp-controller="Lots" asp-action="Index" class="@(controller == "Lots" ? "active" : "")"><i class="bi bi-grid"></i><span>Danh mục</span></a>
+        <a asp-area="" asp-controller="Orders" asp-action="Index" class="@(controller == "Orders" ? "active" : "")"><i class="bi bi-receipt"></i><span>Đơn hàng</span></a>
+        @if (!signedIn)
+        {
+            <a asp-area="" asp-controller="Account" asp-action="Login" class="@(controller == "Account" ? "active" : "")"><i class="bi bi-person"></i><span>Tài khoản</span></a>
+        }
+        else if (isAdmin)
+        {
+            <a asp-area="" asp-controller="Notifications" asp-action="Index" class="@(controller == "Notifications" ? "active" : "")"><i class="bi bi-bell"></i><b class="sb-badge js-notif-count" hidden></b><span>Thông báo</span></a>
+            <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-person-gear"></i><span>Quản trị</span></a>
+        }
+        else
+        {
+            <a asp-area="" asp-controller="Chat" asp-action="Index" class="@(controller == "Chat" ? "active" : "")"><i class="bi bi-chat-dots"></i><b class="sb-badge js-chat-count" hidden></b><span>Tin nhắn</span></a>
+            <a asp-area="" asp-controller="Company" asp-action="Profile" class="@(controller == "Company" ? "active" : "")"><i class="bi bi-person"></i><span>Tài khoản</span></a>
+        }
+    </nav>
+
+    <button id="backToTop" class="btn btn-primary rounded-circle shadow" title="Lên đầu trang"><i class="bi bi-arrow-up"></i></button>
+    <partial name="_StockAI" />
+    @if (tet)
+    {
+        <div class="tet-corner tet-corner-l" aria-hidden="true"></div>
+        <div class="tet-petals" aria-hidden="true"></div>
+    }
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

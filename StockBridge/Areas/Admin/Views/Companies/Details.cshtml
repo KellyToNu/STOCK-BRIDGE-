@@ -1,0 +1,68 @@
+@model Company
+@{ ViewData["Title"] = Model.Name; }
+<a asp-action="Index" class="small"><i class="bi bi-arrow-left"></i> Danh sách doanh nghiệp</a>
+<div class="row g-4 mt-1">
+    <div class="col-lg-7">
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <h5>@Model.Name</h5>
+                    <span class="badge @Ui.Badge(Model.Status) align-self-start">@Model.Status.Name()</span>
+                </div>
+                <table class="table table-sm mb-0">
+                    <tr><th>Mã ẩn danh</th><td>@Model.AnonCode</td></tr>
+                    <tr><th>Mã số thuế</th><td>@Model.TaxCode <a class="small ms-2" href="https://masothue.com/Search/?q=@Model.TaxCode" target="_blank">tra cứu</a></td></tr>
+                    <tr><th>Người đại diện</th><td>@Model.Representative</td></tr>
+                    <tr><th>Điện thoại / Email</th><td>@Model.Phone · @Model.Email</td></tr>
+                    <tr><th>Địa chỉ</th><td>@Model.Address (@Model.Region)</td></tr>
+                    <tr><th>Ngành nghề</th><td>@Model.Industry</td></tr>
+                    <tr><th>Vai trò</th><td>@(Model.CanSell ? "Bán hàng tồn · " : "")@(Model.CanBuy ? "Tìm nguồn hàng" : "")</td></tr>
+                    <tr><th>Tài khoản</th><td>@string.Join(", ", Model.Users.Select(u => u.Email))</td></tr>
+                    <tr><th>Số lô / đơn / khiếu nại</th><td>@Model.Lots.Count / @ViewBag.OrderCount / @ViewBag.ComplaintCount</td></tr>
+                    <tr><th>Ngày đăng ký</th><td>@Format.Stamp(Model.CreatedAt)</td></tr>
+                    @if (Model.AdminNote != null) { <tr><th>Ghi chú admin</th><td>@Model.AdminNote</td></tr> }
+                </table>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <h6>Giấy tờ xác minh</h6>
+                @if (!Model.Documents.Any()) { <p class="small text-muted mb-0">Doanh nghiệp chưa tải giấy tờ.</p> }
+                <div class="row g-2">
+                    @foreach (var d in Model.Documents)
+                    {
+                        <div class="col-md-6">
+                            <a href="@d.FilePath" target="_blank" class="doc-tile">
+                                @if (FileStorage.IsImage(d.FilePath)) { <img src="@d.FilePath" alt="" /> } else { <i class="bi bi-file-earmark-pdf fs-1"></i> }
+                                <div class="small">@d.Title</div>
+                            </a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-body">
+                <h6>Quyết định xác minh</h6>
+                <p class="small text-muted">Đối chiếu tên, MST, người đại diện với giấy phép kinh doanh và cổng tra cứu doanh nghiệp quốc gia.</p>
+                <form asp-action="SetStatus" asp-route-id="@Model.Id" method="post">
+                    <textarea name="note" class="form-control mb-2" rows="3" placeholder="Ghi chú / lý do (bắt buộc khi từ chối hoặc khóa)">@Model.AdminNote</textarea>
+                    <div class="d-grid gap-2">
+                        <button name="status" value="Verified" class="btn btn-success"><i class="bi bi-patch-check"></i> Xác minh</button>
+                        <button name="status" value="Rejected" class="btn btn-outline-danger">Từ chối, yêu cầu bổ sung</button>
+                        @if (Model.Status == CompanyStatus.Locked)
+                        {
+                            <button name="status" value="Verified" class="btn btn-outline-secondary">Mở khóa</button>
+                        }
+                        else
+                        {
+                            <button name="status" value="Locked" class="btn btn-outline-dark" onclick="return confirm('Khóa doanh nghiệp sẽ ẩn toàn bộ lô đang bán. Tiếp tục?')">Khóa tài khoản</button>
+                        }
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

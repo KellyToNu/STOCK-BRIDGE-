@@ -1,0 +1,12 @@
+@model Order
+<div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+    <div>
+        <a asp-controller="Orders" asp-action="Details" asp-route-id="@Model.Id" class="fw-semibold">@Model.Code</a>
+        <span class="badge @Ui.Badge(Model.Status) ms-1">@Model.Status.Name()</span>
+        <div class="small">@Model.Lot?.Title · @Format.Num(Model.Quantity) @Model.Lot?.Unit × @Format.Vnd(Model.UnitPrice) = <strong>@Format.Vnd(Model.Total)</strong></div>
+    </div>
+    <div class="small text-md-end">
+        <div><i class="bi bi-bag"></i> Mua: @Model.BuyerCompany?.Name</div>
+        <div><i class="bi bi-shop"></i> NCC: @Model.SellerCompany?.Name</div>
+    </div>
+</div>

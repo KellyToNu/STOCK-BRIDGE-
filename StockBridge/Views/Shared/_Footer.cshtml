@@ -1,0 +1,91 @@
+@* Footer dùng chung. Muốn đổi bố cục theo mẫu khác chỉ cần sửa file này. *@
+@{
+    var siteUrl = $"{Context.Request.Scheme}://{Context.Request.Host}/";
+    var appQr = VietQr.PngDataUri(siteUrl, 4);
+}
+<footer class="sb-footer">
+    <div class="sb-footer-trust">
+        <div class="container">
+            <div class="row g-3 text-center text-md-start">
+                <div class="col-6 col-md-3"><i class="bi bi-shield-check"></i><div><strong>Doanh nghiệp xác minh</strong><span>Kiểm tra ĐKKD trước khi giao dịch</span></div></div>
+                <div class="col-6 col-md-3"><i class="bi bi-safe2"></i><div><strong>Sàn giữ tiền cọc</strong><span>Hoàn cho NCC khi giao dịch xong</span></div></div>
+                <div class="col-6 col-md-3"><i class="bi bi-file-earmark-check"></i><div><strong>Hóa đơn điện tử</strong><span>Đối soát chứng từ từng đơn</span></div></div>
+                <div class="col-6 col-md-3"><i class="bi bi-percent"></i><div><strong>Phí sàn 7%</strong><span>Minh bạch, không phí ẩn</span></div></div>
+            </div>
+        </div>
+    </div>
+    <div class="container sb-footer-main">
+        <div class="row g-4">
+            <div class="col-6 col-md-4 col-lg-2">
+                <h6>Chăm sóc khách hàng</h6>
+                <ul>
+                    <li><a asp-area="" asp-controller="Home" asp-action="HowItWorks">Trung tâm trợ giúp</a></li>
+                    <li><a asp-area="" asp-controller="Home" asp-action="HowItWorks" asp-fragment="mua-hang">Hướng dẫn mua hàng</a></li>
+                    <li><a asp-area="" asp-controller="Home" asp-action="HowItWorks" asp-fragment="ban-hang">Hướng dẫn bán hàng</a></li>
+                    <li><a asp-area="" asp-controller="Home" asp-action="Terms" asp-fragment="dat-coc">Đặt cọc &amp; hoàn cọc</a></li>
+                    <li><a asp-area="" asp-controller="Home" asp-action="Terms" asp-fragment="khieu-nai">Khiếu nại &amp; tranh chấp</a></li>
+                    <li><a href="#" data-stockai-open>Hỏi trợ lý StockAI</a></li>
+                </ul>
+            </div>
+            <div class="col-6 col-md-4 col-lg-2">
+                <h6>Về StockBridge</h6>
+                <ul>
+                    <li><a asp-area="" asp-controller="Home" asp-action="HowItWorks">Giới thiệu</a></li>
+                    <li><a asp-area="" asp-controller="Lots" asp-action="Index">Tìm nguồn hàng</a></li>
+                    <li><a asp-area="" asp-controller="MyLots" asp-action="Create">Kênh nhà cung cấp</a></li>
+                    <li><a asp-area="" asp-controller="Home" asp-action="Terms">Điều khoản sử dụng</a></li>
+                    <li><a asp-area="" asp-controller="Home" asp-action="Terms" asp-fragment="phi">Biểu phí</a></li>
+                    <li><a asp-area="" asp-controller="Home" asp-action="Terms" asp-fragment="du-lieu">Chính sách bảo mật</a></li>
+                </ul>
+            </div>
+            <div class="col-12 col-md-4 col-lg-3">
+                <h6>Thanh toán</h6>
+                <div class="sb-pay-badges">
+                    <span class="pay-badge pay-bank"><i class="bi bi-bank2"></i> Techcombank</span>
+                    <span class="pay-badge pay-qr"><i class="bi bi-qr-code"></i> VietQR</span>
+                    <span class="pay-badge"><i class="bi bi-arrow-left-right"></i> Chuyển khoản 24/7</span>
+                    <span class="pay-badge"><i class="bi bi-receipt-cutoff"></i> Hóa đơn điện tử</span>
+                </div>
+                <p class="small mt-2 mb-0 opacity-75">Tiền cọc chuyển vào tài khoản của sàn, quét mã VietQR trên trang đơn hàng.</p>
+                <h6 class="mt-3">Theo dõi chúng tôi</h6>
+                <div class="sb-social">
+                    <a href="#" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
+                    <a href="#" aria-label="YouTube"><i class="bi bi-youtube"></i></a>
+                    <a href="#" aria-label="TikTok"><i class="bi bi-tiktok"></i></a>
+                    <a href="#" aria-label="LinkedIn"><i class="bi bi-linkedin"></i></a>
+                    <a href="mailto:hotro@stockbridge.vn" aria-label="Email"><i class="bi bi-envelope"></i></a>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-lg-2">
+                <h6>Liên hệ</h6>
+                <ul class="sb-contact">
+                    <li><i class="bi bi-headset"></i> 1900 0000</li>
+                    <li><i class="bi bi-envelope"></i> hotro@stockbridge.vn</li>
+                    <li><i class="bi bi-clock"></i> 8:00–17:30, T2–T7</li>
+                    <li><i class="bi bi-geo-alt"></i> 59C Nguyễn Đình Chiểu, Q.3, TP.HCM</li>
+                </ul>
+            </div>
+            <div class="col-12 col-sm-6 col-lg-3">
+                <h6>Tải ứng dụng StockBridge</h6>
+                <div class="sb-app">
+                    <img src="@appQr" width="92" height="92" alt="Mã QR mở StockBridge trên điện thoại" />
+                    <div class="d-grid gap-2">
+                        <span class="app-btn"><i class="bi bi-phone"></i><span><small>Sắp ra mắt</small>Ứng dụng iOS</span></span>
+                        <span class="app-btn"><i class="bi bi-phone-flip"></i><span><small>Sắp ra mắt</small>Ứng dụng Android</span></span>
+                    </div>
+                </div>
+                <p class="small mt-2 mb-0 opacity-75">Quét mã để mở StockBridge trên điện thoại.</p>
+            </div>
+        </div>
+    </div>
+    <div class="sb-footer-bottom">
+        <div class="container d-flex flex-column flex-md-row justify-content-between gap-2">
+            <div>© 2027 StockBridge – Sàn B2B kết nối hàng tồn kho doanh nghiệp. Đồ án môn Phát triển ứng dụng TMĐT – UEH.</div>
+            <div class="d-flex flex-wrap gap-3">
+                <a asp-area="" asp-controller="Home" asp-action="Terms">Điều khoản</a>
+                <a asp-area="" asp-controller="Home" asp-action="Terms" asp-fragment="du-lieu">Bảo mật</a>
+                <a asp-area="" asp-controller="Home" asp-action="Terms" asp-fragment="phi">Biểu phí 7%</a>
+            </div>
+        </div>
+    </div>
+</footer>

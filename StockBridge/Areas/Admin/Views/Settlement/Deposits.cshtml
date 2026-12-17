@@ -1,0 +1,24 @@
+@model List<Order>
+@{ ViewData["Title"] = "Duyệt cọc"; var recent = (List<Order>)ViewBag.Recent; }
+<p class="text-muted small">Bên mua chuyển cọc vào tài khoản của sàn và tải minh chứng. Đối chiếu sao kê rồi duyệt: thông tin hai bên được mở và nhà cung cấp bắt đầu chuẩn bị hàng. Nếu chưa nhận được tiền, từ chối kèm lý do để bên mua gửi lại.</p>
+@if (!Model.Any()) { <div class="alert alert-light border">Không có minh chứng cọc nào đang chờ duyệt.</div> }
+@foreach (var o in Model)
+{
+    <div class="card mb-3"><div class="card-body">
+        <partial name="_OrderHead" model="o" />
+        <partial name="_Actions" model="o" />
+    </div></div>
+}
+@if (recent.Any())
+{
+    <h6 class="mt-4">Đã duyệt gần đây</h6>
+    <div class="card table-responsive"><table class="table table-sm align-middle mb-0">
+        <thead class="table-light"><tr><th>Mã</th><th>Bên mua</th><th>Tiền cọc</th><th>Trạng thái hiện tại</th></tr></thead>
+        <tbody>
+        @foreach (var o in recent)
+        {
+            <tr><td><a asp-controller="Orders" asp-action="Details" asp-route-id="@o.Id">@o.Code</a></td><td class="small">@o.BuyerCompany?.Name</td><td>@Format.Vnd(o.DepositAmount)</td><td><span class="badge @Ui.Badge(o.Status)">@o.Status.Name()</span></td></tr>
+        }
+        </tbody>
+    </table></div>
+}

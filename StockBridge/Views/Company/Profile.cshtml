@@ -1,0 +1,121 @@
+@model Company
+@{
+    ViewData["Title"] = "Hồ sơ doanh nghiệp";
+    var rating = ViewBag.Rating as double?;
+    var reviews = (List<Review>)ViewBag.Reviews;
+    var locked = Model.Status == CompanyStatus.Verified;
+}
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div>
+            <h2 class="section-title mb-0">@Model.Name</h2>
+            <span class="badge @Ui.Badge(Model.Status)">@Model.Status.Name()</span>
+            <span class="badge text-bg-light border">Mã ẩn danh: @Model.AnonCode</span>
+            @if (rating.HasValue) { <span class="badge text-bg-light border">@rating.Value.ToString("0.0")★</span> }
+        </div>
+        <div class="d-flex gap-2">
+            @if (Model.CanSell) { <a class="btn btn-primary" asp-controller="MyLots" asp-action="Create"><i class="bi bi-plus-lg"></i> Đăng lô hàng</a> }
+            @if (Model.CanBuy) { <a class="btn btn-outline-primary" asp-controller="Lots" asp-action="Index">Tìm nguồn hàng</a> }
+        </div>
+    </div>
+
+    @if (Model.Status == CompanyStatus.Pending)
+    {
+        <div class="alert alert-warning"><i class="bi bi-hourglass-split"></i> Hồ sơ đang chờ xác minh. Hãy tải <strong>giấy chứng nhận đăng ký kinh doanh</strong> để quản trị viên duyệt. Sau khi xác minh, bạn mới đăng lô và gửi RFQ được.</div>
+    }
+    else if (Model.Status is CompanyStatus.Rejected or CompanyStatus.Locked)
+    {
+        <div class="alert alert-danger"><strong>@Model.Status.Name():</strong> @Model.AdminNote</div>
+    }
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <form asp-action="Profile" method="post" class="card">
+                <div class="card-body">
+                    <h5 class="mb-3">Thông tin doanh nghiệp</h5>
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label asp-for="Name" class="form-label"></label>
+                            <input asp-for="Name" class="form-control" readonly="@locked" />
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="TaxCode" class="form-label"></label>
+                            <input asp-for="TaxCode" class="form-control" readonly="@locked" />
+                        </div>
+                        <div class="col-md-6"><label asp-for="Representative" class="form-label"></label><input asp-for="Representative" class="form-control" /></div>
+                        <div class="col-md-6"><label asp-for="Phone" class="form-label"></label><input asp-for="Phone" class="form-control" /></div>
+                        <div class="col-md-6"><label asp-for="Email" class="form-label"></label><input asp-for="Email" class="form-control" /></div>
+                        <div class="col-md-6">
+                            <label asp-for="Region" class="form-label"></label>
+                            <select asp-for="Region" asp-items="@(new SelectList(Ui.Regions))" class="form-select"></select>
+                        </div>
+                        <div class="col-12"><label asp-for="Address" class="form-label"></label><input asp-for="Address" class="form-control" /></div>
+                        <div class="col-12"><label asp-for="Industry" class="form-label"></label><input asp-for="Industry" class="form-control" /></div>
+                        <div class="col-12">
+                            <div class="form-check form-check-inline"><input asp-for="CanSell" class="form-check-input" /><label asp-for="CanSell" class="form-check-label"></label></div>
+                            <div class="form-check form-check-inline"><input asp-for="CanBuy" class="form-check-input" /><label asp-for="CanBuy" class="form-check-label"></label></div>
+                        </div>
+                    </div>
+                    <hr id="payout" class="my-4" />
+                    <h5 class="mb-1"><i class="bi bi-bank"></i> Tài khoản nhận lại tiền cọc</h5>
+                    <p class="small text-muted">Bắt buộc với nhà cung cấp. Sau khi hóa đơn được duyệt, StockBridge chuyển trả tiền cọc (đã trừ phí sàn 7%) vào tài khoản này.</p>
+                    @if (Model.CanSell && !Model.HasPayoutAccount)
+                    {
+                        <div class="alert alert-warning small py-2"><i class="bi bi-exclamation-triangle"></i> Chưa khai báo tài khoản nhận tiền: bạn chưa thể đăng lô hàng.</div>
+                    }
+                    <div class="row g-3">
+                        <div class="col-md-4"><label asp-for="BankName" class="form-label"></label><input asp-for="BankName" class="form-control" placeholder="VD: Vietcombank" list="bankList" /></div>
+                        <div class="col-md-4"><label asp-for="BankAccountNo" class="form-label"></label><input asp-for="BankAccountNo" class="form-control" inputmode="numeric" placeholder="Chỉ gồm chữ số" /></div>
+                        <div class="col-md-4"><label asp-for="BankAccountName" class="form-label"></label><input asp-for="BankAccountName" class="form-control text-uppercase" placeholder="VIET HOA KHONG DAU" /></div>
+                    </div>
+                    <datalist id="bankList">
+                        @foreach (var b in new[] { "Vietcombank", "VietinBank", "BIDV", "Agribank", "Techcombank", "MB Bank", "ACB", "VPBank", "Sacombank", "TPBank", "HDBank", "VIB", "SHB", "OCB" }) { <option value="@b"></option> }
+                    </datalist>
+                    @if (locked) { <p class="small text-muted mt-2 mb-0">Tên và mã số thuế đã xác minh không thể tự sửa. Liên hệ quản trị viên nếu cần thay đổi.</p> }
+                </div>
+                <div class="card-footer bg-white text-end"><button class="btn btn-primary">Lưu thay đổi</button></div>
+            </form>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5>Giấy tờ xác minh</h5>
+                    <p class="small text-muted">Giấy chứng nhận ĐKKD, CCCD người đại diện, giấy tờ kho... (JPG, PNG, PDF, tối đa 5 MB)</p>
+                    <ul class="list-group list-group-flush mb-3">
+                        @foreach (var d in Model.Documents)
+                        {
+                            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                <a href="@d.FilePath" target="_blank"><i class="bi bi-file-earmark-check"></i> @d.Title</a>
+                                <form asp-action="DeleteDocument" asp-route-id="@d.Id" method="post" onsubmit="return confirm('Xóa giấy tờ này?')">
+                                    <button class="btn btn-sm btn-link text-danger"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </li>
+                        }
+                        @if (!Model.Documents.Any()) { <li class="list-group-item px-0 small text-muted">Chưa có giấy tờ nào.</li> }
+                    </ul>
+                    <form asp-action="UploadDocument" method="post" enctype="multipart/form-data">
+                        <input name="title" class="form-control form-control-sm mb-2" placeholder="Tên giấy tờ, VD: Giấy phép kinh doanh" required />
+                        <input type="file" name="file" class="form-control form-control-sm mb-2" accept=".jpg,.jpeg,.png,.webp,.pdf" required />
+                        <button class="btn btn-sm btn-outline-primary w-100"><i class="bi bi-upload"></i> Tải lên</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-body">
+                    <h5>Đánh giá từ đối tác</h5>
+                    @if (!reviews.Any()) { <p class="small text-muted mb-0">Chưa có đánh giá.</p> }
+                    @foreach (var r in reviews)
+                    {
+                        <div class="border-bottom py-2 small">
+                            <span class="text-warning">@(new string('★', r.Rating))@(new string('☆', 5 - r.Rating))</span>
+                            <span class="text-muted">· @r.ReviewerCompany?.AnonCode · @Format.Date(r.CreatedAt)</span>
+                            <div>@r.Comment</div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

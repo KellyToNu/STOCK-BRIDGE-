@@ -1,0 +1,141 @@
+@model LotListViewModel
+@{
+    ViewData["Title"] = "Tìm nguồn hàng";
+    var f = Model.Filter;
+    var currentCat = Model.Categories.FirstOrDefault(c => c.Id == f.CategoryId);
+
+    // Giữ nguyên bộ lọc hiện tại, chỉ đổi một vài tham số
+    Dictionary<string, string> With(params (string Key, string? Value)[] changes)
+    {
+        var d = Context.Request.Query.ToDictionary(k => k.Key, v => v.Value.ToString(), StringComparer.OrdinalIgnoreCase);
+        d.Remove("Page");
+        foreach (var (k, v) in changes)
+        {
+            d.Remove(k);
+            if (!string.IsNullOrEmpty(v)) d[k] = v;
+        }
+        return d;
+    }
+    string SortCls(string s) => f.Sort == s ? "btn-sort active" : "btn-sort";
+}
+<div class="container py-3">
+    <nav class="small mb-2 text-muted">
+        <a asp-controller="Home" asp-action="Index">Trang chủ</a> <i class="bi bi-chevron-right small"></i>
+        <a asp-action="Index">Tìm nguồn hàng</a>
+        @if (currentCat != null) { <i class="bi bi-chevron-right small"></i> <span>@currentCat.Name</span> }
+    </nav>
+
+    <div class="row g-3">
+        <aside class="col-lg-3 col-xl-2">
+            <div class="offcanvas-lg offcanvas-start sb-filter-wrap" tabindex="-1" id="filterPanel">
+                <div class="offcanvas-header border-bottom">
+                    <h5 class="offcanvas-title"><i class="bi bi-funnel"></i> Bộ lọc</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#filterPanel"></button>
+                </div>
+                <div class="offcanvas-body d-block sb-filter">
+                    <div class="fw-bold" style="color:var(--sb-navy)"><i class="bi bi-list-ul"></i> Tất cả danh mục</div>
+                    <a class="cat-link @(f.CategoryId == null ? "active" : "")" asp-action="Index" asp-all-route-data="With((nameof(f.CategoryId), null))">Tất cả</a>
+                    @foreach (var c in Model.Categories)
+                    {
+                        <a class="cat-link @(f.CategoryId == c.Id ? "active" : "")" asp-action="Index" asp-all-route-data="With((nameof(f.CategoryId), c.Id.ToString()))">@c.Name</a>
+                    }
+
+                    <form method="get" asp-action="Index">
+                        <input type="hidden" name="Sort" value="@f.Sort" />
+                        @if (f.CategoryId.HasValue) { <input type="hidden" name="CategoryId" value="@f.CategoryId" /> }
+                        @if (!string.IsNullOrEmpty(f.Q)) { <input type="hidden" name="Q" value="@f.Q" /> }
+
+                        <h6><i class="bi bi-geo-alt"></i> Khu vực</h6>
+                        <div class="form-check small">
+                            <input class="form-check-input" type="radio" name="Region" value="" id="rg_all" checked="@string.IsNullOrEmpty(f.Region)" />
+                            <label class="form-check-label" for="rg_all">Tất cả</label>
+                        </div>
+                        @foreach (var r in Model.Regions)
+                        {
+                            var rid = "rg_" + r.GetHashCode().ToString("x");
+                            <div class="form-check small">
+                                <input class="form-check-input" type="radio" name="Region" value="@r" id="@rid" checked="@(f.Region == r)" />
+                                <label class="form-check-label" for="@rid">@r</label>
+                            </div>
+                        }
+
+                        <h6><i class="bi bi-cash-stack"></i> Khoảng giá (đ)</h6>
+                        <div class="d-flex gap-1 align-items-center">
+                            <input name="MinPrice" value="@f.MinPrice" type="number" min="0" step="1000" class="form-control form-control-sm" placeholder="₫ TỪ" />
+                            <span class="text-muted">–</span>
+                            <input name="MaxPrice" value="@f.MaxPrice" type="number" min="0" step="1000" class="form-control form-control-sm" placeholder="₫ ĐẾN" />
+                        </div>
+
+                        <h6><i class="bi bi-tag"></i> Tình trạng</h6>
+                        <div class="form-check small">
+                            <input class="form-check-input" type="radio" name="Condition" value="" id="cd_all" checked="@(f.Condition == null)" />
+                            <label class="form-check-label" for="cd_all">Tất cả</label>
+                        </div>
+                        @foreach (var c in Enum.GetValues<LotCondition>())
+                        {
+                            <div class="form-check small">
+                                <input class="form-check-input" type="radio" name="Condition" value="@c" id="cd_@c" checked="@(f.Condition == c)" />
+                                <label class="form-check-label" for="cd_@c">@c.Name()</label>
+                            </div>
+                        }
+
+                        <h6><i class="bi bi-box"></i> Còn ít nhất</h6>
+                        <input name="MinQty" value="@f.MinQty" type="number" min="1" class="form-control form-control-sm" placeholder="Số lượng" />
+
+                        <button class="btn btn-primary btn-sm w-100 mt-3">ÁP DỤNG</button>
+                        <a asp-action="Index" class="btn btn-outline-secondary btn-sm w-100 mt-2">Xóa tất cả</a>
+                    </form>
+                </div>
+            </div>
+        </aside>
+
+        <div class="col-lg-9 col-xl-10">
+            @if (!string.IsNullOrWhiteSpace(f.Q))
+            {
+                <div class="mb-2"><i class="bi bi-lightbulb"></i> Kết quả tìm kiếm cho “<strong style="color:var(--sb-navy)">@f.Q</strong>” · @Model.Total lô</div>
+            }
+            <div class="sb-sortbar mb-2">
+                <button class="btn btn-sm btn-outline-primary bg-white d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#filterPanel"><i class="bi bi-funnel"></i> Lọc</button>
+                <span class="lbl d-none d-md-inline">Sắp xếp theo</span>
+                <a class="@SortCls("popular")" asp-action="Index" asp-all-route-data='With(("Sort", "popular"))'>Phổ biến</a>
+                <a class="@SortCls("newest")" asp-action="Index" asp-all-route-data='With(("Sort", "newest"))'>Mới nhất</a>
+                <a class="@SortCls("qty_desc") d-none d-sm-inline-block" asp-action="Index" asp-all-route-data='With(("Sort", "qty_desc"))'>Nhiều hàng</a>
+                <select class="form-select form-select-sm @(f.Sort.StartsWith("price") ? "fw-semibold" : "")" onchange="if(this.value) location.href=this.value">
+                    <option value="">Giá</option>
+                    <option value="@Url.Action("Index", With(("Sort", "price_asc")))" selected="@(f.Sort == "price_asc")">Giá: Thấp đến cao</option>
+                    <option value="@Url.Action("Index", With(("Sort", "price_desc")))" selected="@(f.Sort == "price_desc")">Giá: Cao đến thấp</option>
+                </select>
+                <span class="ms-auto small text-muted">@Model.Total lô · trang @f.Page/@Math.Max(Model.TotalPages, 1)</span>
+            </div>
+
+            @if (!Model.Lots.Any())
+            {
+                <div class="sb-box text-center py-5 text-muted">
+                    <i class="bi bi-inbox display-4"></i>
+                    <p class="mt-2 mb-0">Chưa có lô hàng phù hợp. Thử bỏ bớt điều kiện lọc.</p>
+                </div>
+            }
+            <div class="sb-grid cols-5">
+                @foreach (var lot in Model.Lots)
+                {
+                    <partial name="_LotCard" model="lot" />
+                }
+            </div>
+
+            @if (Model.TotalPages > 1)
+            {
+                <nav class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        @for (var p = 1; p <= Model.TotalPages; p++)
+                        {
+                            var query = With(("Page", p.ToString()));
+                            <li class="page-item @(p == f.Page ? "active" : "")">
+                                <a class="page-link" asp-action="Index" asp-all-route-data="query">@p</a>
+                            </li>
+                        }
+                    </ul>
+                </nav>
+            }
+        </div>
+    </div>
+</div>

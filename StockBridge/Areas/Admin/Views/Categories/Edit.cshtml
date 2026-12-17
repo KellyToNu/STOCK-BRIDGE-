@@ -1,0 +1,18 @@
+@model Category
+@{ ViewData["Title"] = Model.Id == 0 ? "Thêm ngành hàng" : "Sửa ngành hàng"; }
+<form asp-action="Edit" method="post" class="card" style="max-width: 640px">
+    <div class="card-body">
+        <input type="hidden" asp-for="Id" />
+        <div class="mb-3"><label asp-for="Name" class="form-label"></label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name" class="text-danger small"></span></div>
+        <div class="mb-3"><label asp-for="Description" class="form-label"></label><textarea asp-for="Description" class="form-control" rows="2"></textarea></div>
+        <div class="mb-3">
+            <label asp-for="Icon" class="form-label"></label>
+            <input asp-for="Icon" class="form-control" placeholder="bi-box-seam" />
+            <div class="small text-muted">Tên icon từ <a href="https://icons.getbootstrap.com" target="_blank">Bootstrap Icons</a>, VD: bi-box-seam, bi-bag, bi-house.</div>
+        </div>
+    </div>
+    <div class="card-footer bg-white text-end">
+        <a asp-action="Index" class="btn btn-link">Hủy</a>
+        <button class="btn btn-primary">Lưu</button>
+    </div>
+</form>

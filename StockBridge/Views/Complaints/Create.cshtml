@@ -1,0 +1,32 @@
+@model ComplaintFormViewModel
+@{ ViewData["Title"] = "Gửi khiếu nại"; }
+<div class="container py-4" style="max-width: 760px">
+    <h2 class="section-title">Gửi khiếu nại</h2>
+    <p class="text-muted">Giao dịch <strong>@Model.Order?.Code</strong> · @Model.Order?.Lot?.Title</p>
+    <form asp-action="Create" method="post" enctype="multipart/form-data" class="card">
+        <div class="card-body">
+            <input type="hidden" asp-for="OrderId" />
+            <div class="mb-3">
+                <label asp-for="Reason" class="form-label"></label>
+                <select asp-for="Reason" class="form-select" asp-items="@(new SelectList(ComplaintFormViewModel.Reasons))"><option value="">-- Chọn lý do --</option></select>
+                <span asp-validation-for="Reason" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Detail" class="form-label"></label>
+                <textarea asp-for="Detail" class="form-control" rows="5" placeholder="Mô tả sai lệch: số lượng thiếu, tình trạng hàng, thời điểm phát hiện..."></textarea>
+                <span asp-validation-for="Detail" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Evidence" class="form-label"></label>
+                <input asp-for="Evidence" type="file" class="form-control" accept=".jpg,.jpeg,.png,.pdf" />
+                <span asp-validation-for="Evidence" class="text-danger small"></span>
+            </div>
+            <p class="small text-muted mb-0">Khi gửi khiếu nại, đơn chuyển sang trạng thái "Đang khiếu nại". Quản trị viên sẽ liên hệ hai bên và đối chiếu lịch sử đã lưu.</p>
+        </div>
+        <div class="card-footer bg-white text-end">
+            <a asp-controller="Orders" asp-action="Details" asp-route-id="@Model.OrderId" class="btn btn-link">Quay lại</a>
+            <button class="btn btn-danger">Gửi khiếu nại</button>
+        </div>
+    </form>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

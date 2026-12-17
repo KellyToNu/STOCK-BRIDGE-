@@ -1,0 +1,216 @@
+@model Lot
+@{
+    ViewData["Title"] = Model.Title;
+    var me = ViewBag.Me as Company;
+    var isOwner = (bool)ViewBag.IsOwner;
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var isAdmin = User.IsInRole(AppRoles.Admin);
+    var canSeeDocs = isOwner || isAdmin || me?.Status == CompanyStatus.Verified;
+    var rating = ViewBag.SellerRating as double?;
+    var related = (List<Lot>)ViewBag.Related;
+    var reviews = (List<Review>)ViewBag.SellerReviews;
+    var images = Model.Images.Any() ? Model.Images.OrderBy(i => i.Id).Select(i => i.FilePath).ToList() : new List<string> { Model.CoverImage };
+    var sold = Model.Quantity - Model.RemainingQuantity;
+    var minQty = Math.Min(Model.MinOrderQuantity, Model.RemainingQuantity);
+}
+<div class="container py-3">
+    <nav class="small mb-2 text-muted">
+        <a asp-controller="Home" asp-action="Index">Trang chủ</a> <i class="bi bi-chevron-right small"></i>
+        <a asp-action="Index">Tìm nguồn hàng</a> <i class="bi bi-chevron-right small"></i>
+        <a asp-action="Index" asp-route-categoryId="@Model.CategoryId">@Model.Category?.Name</a>
+    </nav>
+
+    @if (Model.Status != LotStatus.Published)
+    {
+        <div class="alert alert-warning">Lô hàng đang ở trạng thái <strong>@Model.Status.Name()</strong> và chưa hiển thị công khai.</div>
+    }
+
+    <div class="sb-detail">
+        <div class="row g-4">
+            <div class="col-lg-5">
+                <div class="sb-gallery">
+                    @if (images.Count > 1)
+                    {
+                        <div class="thumbs">
+                            @for (var i = 0; i < images.Count; i++)
+                            {
+                                <img src="@images[i]" class="@(i == 0 ? "active" : "")" data-gallery-thumb alt="Ảnh @(i + 1)" />
+                            }
+                        </div>
+                    }
+                    <div class="main"><img src="@images[0]" id="galleryMain" class="zoomable" alt="@Model.Title" /></div>
+                </div>
+            </div>
+
+            <div class="col-lg-7">
+                <div class="d-flex gap-2 mb-1">
+                    <span class="badge @Ui.Badge(Model.Status)">@Model.Status.Name()</span>
+                    <span class="badge text-bg-light border">@Model.Condition.Name()</span>
+                </div>
+                <h1 class="sb-d-title">@Model.Title</h1>
+                <div class="sb-d-meta">
+                    <span>@if (rating.HasValue) { <b>@rating.Value.ToString("0.0")</b> <span class="sb-stars">★</span> } else { <span>Chưa có đánh giá</span> }</span>
+                    <span><b>@Format.Num(sold)</b> @Model.Unit đã bán</span>
+                    <span><b>@Model.ViewCount</b> lượt xem</span>
+                    <span>Mã lô @Model.Code</span>
+                </div>
+
+                <div class="sb-price-box">
+                    @if (signedIn)
+                    {
+                        <span class="p">@Format.Vnd(Model.UnitPrice)</span> <span class="u">/ @Model.Unit</span>
+                        <div class="small text-muted mt-1">Giá trị cả lô còn lại: @Format.Vnd(Model.UnitPrice * Model.RemainingQuantity)</div>
+                    }
+                    else
+                    {
+                        <div><i class="bi bi-lock-fill"></i> <a class="fw-semibold" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@(Context.Request.Path + Context.Request.QueryString)">Đăng nhập</a> để xem giá và giao dịch.</div>
+                    }
+                </div>
+
+                <div class="sb-info-row"><div class="k">Vận chuyển</div><div>@(Model.DeliveryTerms ?? "Thỏa thuận")</div></div>
+                <div class="sb-info-row"><div class="k">Nơi lưu kho</div><div><i class="bi bi-geo-alt"></i> @Model.WarehouseLocation (@Model.Region)</div></div>
+                <div class="sb-info-row"><div class="k">Xuất xứ</div><div>@Model.Origin</div></div>
+                @if (Model.ExpiryDate.HasValue)
+                {
+                    <div class="sb-info-row"><div class="k">Hạn sử dụng</div><div>@Format.Date(Model.ExpiryDate)</div></div>
+                }
+                <div class="sb-info-row"><div class="k">Đặt tối thiểu</div><div>@Format.Num(Model.MinOrderQuantity) @Model.Unit</div></div>
+
+                @if (isOwner)
+                {
+                    <a class="btn btn-outline-primary btn-lg mt-3" asp-controller="MyLots" asp-action="Index">Quản lý lô hàng của tôi</a>
+                }
+                else if (Model.Status == LotStatus.Published && !isAdmin)
+                {
+                    <form asp-controller="Orders" asp-action="BuyNow" method="post" id="buyForm" onsubmit="return confirm('Xác nhận đặt mua ngay theo giá niêm yết? Bạn sẽ chuyển 30% tiền cọc vào tài khoản Techcombank của StockBridge.')">
+                        <input type="hidden" name="lotId" value="@Model.Id" />
+                        <div class="sb-info-row align-items-center">
+                            <div class="k">Số lượng</div>
+                            <div class="d-flex align-items-center gap-3 flex-wrap">
+                                <div class="sb-qty" data-step="@Math.Max(1, Model.MinOrderQuantity / 10)">
+                                    <button type="button" data-qty="-" aria-label="Giảm">−</button>
+                                    <input type="number" name="quantity" id="buyQty" value="@minQty" min="@minQty" max="@Model.RemainingQuantity" data-price="@Model.UnitPrice" />
+                                    <button type="button" data-qty="+" aria-label="Tăng">+</button>
+                                </div>
+                                <span class="small text-muted">@Format.Num(Model.RemainingQuantity) @Model.Unit có sẵn</span>
+                            </div>
+                        </div>
+                        @if (signedIn)
+                        {
+                            <div class="sb-info-row"><div class="k">Tạm tính</div><div><strong id="buyTotal" class="text-danger"></strong> · cọc 30%: <strong id="buyDeposit"></strong></div></div>
+                        }
+                        <div class="d-flex gap-2 mt-3 flex-wrap">
+                            <a class="btn btn-rfq btn-lg px-4" asp-controller="Rfqs" asp-action="Create" asp-route-lotId="@Model.Id"><i class="bi bi-chat-square-quote"></i> Gửi RFQ</a>
+                            <button class="btn btn-buy btn-lg px-5"><i class="bi bi-lightning-charge-fill"></i> Mua ngay</button>
+                        </div>
+                    </form>
+                }
+                @if (!isOwner && !isAdmin)
+                {
+                    <a class="btn btn-outline-primary mt-2" asp-controller="Chat" asp-action="Start" asp-route-lotId="@Model.Id"><i class="bi bi-chat-dots"></i> Chat với nhà cung cấp</a>
+                }
+                <div class="small text-muted mt-3"><i class="bi bi-shield-check text-success"></i> Tiền cọc do sàn giữ. Tên và liên hệ nhà cung cấp được mở sau khi StockBridge duyệt cọc.</div>
+            </div>
+        </div>
+    </div>
+
+    @* Người bán *@
+    <div class="sb-box p-3 mt-3 sb-seller">
+        <div class="av"><i class="bi bi-building"></i></div>
+        <div class="me-4">
+            <div class="fw-semibold">Nhà cung cấp @Model.Company?.AnonCode</div>
+            <div class="small verified"><i class="bi bi-patch-check-fill"></i> Doanh nghiệp đã xác minh</div>
+        </div>
+        @if (!isOwner && !isAdmin)
+        {
+            <a class="btn btn-sm btn-outline-primary ms-md-2 align-self-center" asp-controller="Chat" asp-action="Start" asp-route-lotId="@Model.Id"><i class="bi bi-chat-dots"></i> Chat ngay</a>
+        }
+        <div class="stats">
+            <div>Đánh giá <b>@(rating.HasValue ? rating.Value.ToString("0.0") + "★" : "—")</b></div>
+            <div>Lô đang bán <b>@ViewBag.SellerLotCount</b></div>
+            <div>Giao dịch hoàn tất <b>@ViewBag.SellerCompleted</b></div>
+        </div>
+    </div>
+
+    @* Tab mô tả / chứng từ / đánh giá *@
+    <div class="sb-box mt-3">
+        <ul class="nav sb-tabs border-bottom px-2" role="tablist">
+            <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-desc" type="button">Mô tả lô hàng</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-docs" type="button">Chứng từ (@Model.Documents.Count)</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-reviews" type="button">Đánh giá người bán (@reviews.Count)</button></li>
+        </ul>
+        <div class="tab-content p-3">
+            <div class="tab-pane fade show active" id="tab-desc">
+                <table class="table table-sm mb-3" style="max-width:640px">
+                    <tbody>
+                        <tr><th class="w-40 text-muted fw-normal">Mã lô</th><td>@Model.Code</td></tr>
+                        <tr><th class="text-muted fw-normal">Ngành hàng</th><td>@Model.Category?.Name</td></tr>
+                        <tr><th class="text-muted fw-normal">Tình trạng</th><td>@Model.Condition.Name()</td></tr>
+                        <tr><th class="text-muted fw-normal">Tổng số lượng</th><td>@Format.Num(Model.Quantity) @Model.Unit</td></tr>
+                        <tr><th class="text-muted fw-normal">Hạn sử dụng</th><td>@Format.Date(Model.ExpiryDate)</td></tr>
+                        <tr><th class="text-muted fw-normal">Xuất xứ</th><td>@Model.Origin</td></tr>
+                        <tr><th class="text-muted fw-normal">Nơi lưu kho</th><td>@Model.WarehouseLocation (@Model.Region)</td></tr>
+                    </tbody>
+                </table>
+                <p class="mb-0" style="white-space: pre-line">@Model.Description</p>
+            </div>
+            <div class="tab-pane fade" id="tab-docs">
+                @if (!Model.Documents.Any())
+                {
+                    <p class="text-muted small mb-0">Bên bán chưa tải chứng từ.</p>
+                }
+                else if (!canSeeDocs)
+                {
+                    <p class="small mb-0"><i class="bi bi-lock"></i> Có @Model.Documents.Count chứng từ. Chỉ doanh nghiệp đã xác minh mới xem được.
+                        @if (!signedIn) { <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Context.Request.Path">Đăng nhập</a> }</p>
+                }
+                else
+                {
+                    <div class="row g-2">
+                        @foreach (var d in Model.Documents)
+                        {
+                            <div class="col-md-6 col-xl-4">
+                                <a class="sb-doc" href="@d.FilePath" target="_blank"><i class="bi bi-file-earmark-pdf"></i><span>@d.Title</span></a>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+            <div class="tab-pane fade" id="tab-reviews">
+                @if (!reviews.Any())
+                {
+                    <p class="text-muted small mb-0">Người bán chưa có đánh giá.</p>
+                }
+                @foreach (var r in reviews)
+                {
+                    <div class="sb-review">
+                        <div class="small fw-semibold">@(r.ReviewerCompany?.AnonCode ?? "Doanh nghiệp") <span class="text-muted fw-normal">· @Format.Date(r.CreatedAt)</span></div>
+                        <div class="sb-stars small">@(new string('★', r.Rating))<span class="text-muted">@(new string('★', 5 - r.Rating))</span></div>
+                        @if (!string.IsNullOrEmpty(r.Comment)) { <div class="small">@r.Comment</div> }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    @if (related.Any())
+    {
+        <section class="sb-box mt-3">
+            <div class="sb-box-head"><h2>Lô tương tự</h2><a asp-action="Index" asp-route-categoryId="@Model.CategoryId">Xem tất cả <i class="bi bi-chevron-right"></i></a></div>
+            <div class="sb-scroller">
+                @foreach (var lot in related)
+                {
+                    <partial name="_LotCard" model="lot" />
+                }
+            </div>
+        </section>
+    }
+</div>
+
+<div class="modal fade" id="zoomModal" tabindex="-1">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content bg-transparent border-0">
+            <img id="zoomImg" class="img-fluid rounded" alt="" />
+        </div>
+    </div>
+</div>

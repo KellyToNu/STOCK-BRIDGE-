@@ -1,0 +1,64 @@
+@{
+    ViewData["Title"] = "Tin nhắn";
+    ViewData["BodyClass"] = "page-chat";
+    var threads = (List<StockBridge.Controllers.ChatController.ThreadView>)ViewBag.Threads;
+    var active = ViewBag.Active as StockBridge.Controllers.ChatController.ThreadView;
+}
+<div class="container py-3 py-lg-4">
+    <div class="sb-chat @(active != null ? "has-active" : "")">
+        <aside class="sb-chat-list">
+            <div class="sb-chat-head"><i class="bi bi-chat-dots"></i> Tin nhắn</div>
+            @if (!threads.Any())
+            {
+                <div class="p-4 text-center text-muted small">
+                    <i class="bi bi-chat-square-text display-6 d-block mb-2"></i>
+                    Chưa có cuộc trò chuyện. Mở một lô hàng và bấm <strong>Chat với nhà cung cấp</strong> để bắt đầu.
+                </div>
+            }
+            @foreach (var t in threads)
+            {
+                <a class="sb-chat-item @(active?.Id == t.Id ? "active" : "") @(t.Unread ? "unread" : "")" asp-action="Index" asp-route-id="@t.Id">
+                    <img src="@t.LotImage" alt="" />
+                    <div class="flex-grow-1 overflow-hidden">
+                        <div class="d-flex justify-content-between gap-2">
+                            <strong class="text-truncate">@t.Partner</strong>
+                            <span class="small text-muted text-nowrap">@Format.Ago(t.LastAt)</span>
+                        </div>
+                        <div class="small text-truncate text-muted">@t.LotTitle</div>
+                        <div class="small text-truncate">@t.LastText</div>
+                    </div>
+                </a>
+            }
+        </aside>
+        <section class="sb-chat-pane">
+            @if (active == null)
+            {
+                <div class="h-100 d-flex flex-column align-items-center justify-content-center text-muted p-4 text-center">
+                    <i class="bi bi-chat-heart display-5 mb-2"></i>
+                    <div>Chọn một cuộc trò chuyện để xem tin nhắn.</div>
+                </div>
+            }
+            else
+            {
+                <div class="sb-chat-head d-flex align-items-center gap-2">
+                    <a asp-action="Index" class="btn btn-sm btn-light d-lg-none" aria-label="Quay lại"><i class="bi bi-arrow-left"></i></a>
+                    <div class="flex-grow-1 overflow-hidden">
+                        <div class="fw-semibold text-truncate">@active.Partner <span class="badge @(active.Revealed ? "text-bg-success" : "text-bg-light border") ms-1">@(active.Revealed ? "Đã mở danh tính" : "Ẩn danh")</span></div>
+                        <a class="small text-truncate d-block" asp-controller="Lots" asp-action="Details" asp-route-id="@active.LotId">@active.LotTitle</a>
+                    </div>
+                </div>
+                @if (!active.Revealed)
+                {
+                    <div class="sb-chat-note"><i class="bi bi-shield-lock"></i> Hai bên đang ẩn danh. Số điện thoại, email, Zalo... sẽ tự động bị ẩn cho đến khi StockBridge duyệt cọc.</div>
+                }
+                <div class="sb-chat-body" id="chatBody" data-thread="@active.Id" aria-live="polite"></div>
+                <form class="sb-chat-input" id="chatForm" autocomplete="off">
+                    @Html.AntiForgeryToken()
+                    <input name="body" id="chatText" maxlength="2000" placeholder="Nhập tin nhắn..." aria-label="Tin nhắn" required />
+                    <button class="btn btn-primary" aria-label="Gửi"><i class="bi bi-send"></i></button>
+                </form>
+                <div class="small text-danger px-3 pb-2" id="chatWarn" hidden></div>
+            }
+        </section>
+    </div>
+</div>

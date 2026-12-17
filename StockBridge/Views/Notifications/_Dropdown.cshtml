@@ -1,0 +1,18 @@
+@model List<NotificationItem>
+@{
+    var lastSeen = (DateTime)ViewBag.LastSeen;
+}
+@if (!Model.Any())
+{
+    <div class="sb-notif-empty"><i class="bi bi-bell-slash"></i><div>Chưa có thông báo nào</div></div>
+}
+@foreach (var n in Model)
+{
+    <a class="sb-notif-item @(n.At > lastSeen ? "unread" : "")" href="@n.Url">
+        <span class="ic text-bg-@n.Tone"><i class="bi @n.Icon"></i></span>
+        <span class="tx">
+            <span class="t">@n.Text</span>
+            <span class="d">@Format.Ago(n.At)</span>
+        </span>
+    </a>
+}

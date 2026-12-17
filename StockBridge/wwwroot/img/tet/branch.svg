@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><!-- Cành mai góc trang, vẽ cho StockBridge -->
+<defs><g id="f"><g fill="#facc15" stroke="#eab308" stroke-width=".8"><ellipse rx="4.5" ry="7" cy="-7"/><ellipse rx="4.5" ry="7" cy="-7" transform="rotate(72)"/><ellipse rx="4.5" ry="7" cy="-7" transform="rotate(144)"/><ellipse rx="4.5" ry="7" cy="-7" transform="rotate(216)"/><ellipse rx="4.5" ry="7" cy="-7" transform="rotate(288)"/></g><circle r="3.2" fill="#f97316"/></g>
+<g id="b"><ellipse rx="3" ry="4.5" fill="#86efac" stroke="#16a34a" stroke-width=".6"/></g></defs>
+<path d="M-5 205C30 170 50 150 70 120S120 70 150 55M70 120C90 118 110 125 125 140M48 150C40 125 42 100 55 80M110 85C118 70 120 55 115 40" stroke="#5b3a1e" stroke-width="5" fill="none" stroke-linecap="round"/>
+<path d="M110 85C118 70 120 55 115 40M125 140C135 150 140 160 142 172" stroke="#5b3a1e" stroke-width="3" fill="none" stroke-linecap="round"/>
+<use href="#f" x="150" y="55"/><use href="#f" x="125" y="140"/><use href="#f" x="55" y="80"/><use href="#f" x="115" y="40"/><use href="#f" x="92" y="98"/><use href="#f" x="142" y="172"/><use href="#f" x="35" y="168" transform="scale(1)"/><use href="#f" x="70" y="120"/>
+<use href="#b" x="132" y="66" transform="rotate(30 132 66)"/><use href="#b" x="102" y="120" transform="rotate(-20 102 120)"/><use href="#b" x="48" y="112"/><use href="#b" x="120" y="58"/>
+</svg>

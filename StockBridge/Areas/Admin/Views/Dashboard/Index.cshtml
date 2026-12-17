@@ -1,0 +1,107 @@
+@model DashboardViewModel
+@{ ViewData["Title"] = "Tổng quan"; }
+<div class="row g-3 mb-3">
+    <div class="col-6 col-xl-3"><a class="kpi kpi-action d-block text-decoration-none" asp-controller="Settlement" asp-action="Deposits"><div class="kpi-label"><i class="bi bi-cash-coin"></i> Chờ duyệt cọc</div><div class="kpi-value">@Model.PendingDeposits</div><div class="small">Đối soát tài khoản Techcombank →</div></a></div>
+    <div class="col-6 col-xl-3"><a class="kpi kpi-action d-block text-decoration-none" asp-controller="Settlement" asp-action="Invoices"><div class="kpi-label"><i class="bi bi-file-earmark-text"></i> Chờ duyệt hóa đơn</div><div class="kpi-value">@Model.PendingInvoices</div><div class="small">Hóa đơn điện tử NCC tải lên →</div></a></div>
+    <div class="col-6 col-xl-3"><a class="kpi kpi-action d-block text-decoration-none" asp-controller="Settlement" asp-action="Payouts"><div class="kpi-label"><i class="bi bi-arrow-return-right"></i> Chờ hoàn cọc NCC</div><div class="kpi-value">@Model.PendingPayouts</div><div class="small">Đã trừ phí sàn 7% →</div></a></div>
+    <div class="col-6 col-xl-3"><a class="kpi kpi-action d-block text-decoration-none" asp-controller="Orders" asp-action="Index"><div class="kpi-label"><i class="bi bi-truck"></i> Đơn chờ giao / đang giao</div><div class="kpi-value">@Model.InDelivery</div><div class="small">Cọc đã duyệt, chưa giao xong →</div></a></div>
+</div>
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3"><div class="kpi"><div class="kpi-label">GMV hoàn tất</div><div class="kpi-value">@Format.Vnd(Model.Gmv)</div><div class="small text-muted">@Model.CompletedOrders giao dịch hoàn tất</div></div></div>
+    <div class="col-6 col-xl-3"><div class="kpi"><div class="kpi-label">Phí sàn ghi nhận</div><div class="kpi-value">@Format.Vnd(Model.Fees)</div><div class="small text-muted">7% giá trị đơn hoàn tất</div></div></div>
+    <div class="col-6 col-xl-3"><div class="kpi"><div class="kpi-label">Lô đang công khai</div><div class="kpi-value">@Model.PublishedLots</div><a class="small" asp-controller="Lots" asp-action="Index">@Model.PendingLots lô chờ duyệt</a></div></div>
+    <div class="col-6 col-xl-3"><div class="kpi"><div class="kpi-label">Doanh nghiệp</div><div class="kpi-value">@Model.Companies</div><a class="small" asp-controller="Companies" asp-action="Index" asp-route-status="Pending">@Model.PendingCompanies chờ xác minh</a></div></div>
+    <div class="col-6 col-xl-3"><div class="kpi"><div class="kpi-label">RFQ</div><div class="kpi-value">@Model.Rfqs</div><div class="small text-muted">Tỷ lệ RFQ thành đơn @Format.Percent(Model.RfqConversion)</div></div></div>
+    <div class="col-6 col-xl-3"><div class="kpi"><div class="kpi-label">Đơn giao dịch</div><div class="kpi-value">@Model.Orders</div><div class="small text-muted">không tính đơn hủy</div></div></div>
+    <div class="col-6 col-xl-3"><div class="kpi"><div class="kpi-label">Tiền cọc sàn đang giữ</div><div class="kpi-value">@Format.Vnd(Model.DepositsHeld)</div><div class="small text-muted">Đã hoàn cho NCC: @Format.Vnd(Model.PayoutsDone)</div></div></div>
+    <div class="col-6 col-xl-3"><div class="kpi"><div class="kpi-label">Khách hàng đã mua</div><div class="kpi-value">@Model.Customers</div><div class="small text-muted">doanh nghiệp có đơn</div></div></div>
+    <div class="col-6 col-xl-3"><div class="kpi"><div class="kpi-label">Khiếu nại đang mở</div><div class="kpi-value text-danger">@Model.OpenComplaints</div><a class="small" asp-controller="Complaints" asp-action="Index">Xử lý</a></div></div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="card h-100"><div class="card-body">
+            <h6>Giá trị giao dịch 6 tháng gần nhất (triệu đồng)</h6>
+            <canvas id="gmvChart" height="120"></canvas>
+        </div></div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card h-100"><div class="card-body">
+            <h6>Lô đang công khai theo ngành</h6>
+            <canvas id="catChart" height="220"></canvas>
+        </div></div>
+    </div>
+</div>
+
+<div class="row g-4">
+<div class="col-lg-4">
+    <div class="card h-100"><div class="card-body">
+        <h6>Lô hàng bán chạy</h6>
+        <ol class="small ps-3 mb-0">
+            @foreach (var t in Model.TopLots)
+            {
+                <li class="mb-2"><div class="fw-semibold">@t.Title</div><div class="text-muted">@t.Orders đơn · @Format.Vnd(t.Gmv)</div></li>
+            }
+            @if (!Model.TopLots.Any()) { <li class="text-muted">Chưa có giao dịch.</li> }
+        </ol>
+    </div></div>
+</div>
+<div class="col-lg-8">
+<div class="card">
+    <div class="card-body">
+        <h6>Giao dịch mới nhất</h6>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th>Mã</th><th>Lô hàng</th><th>Bán</th><th>Mua</th><th>Giá trị</th><th>Trạng thái</th></tr></thead>
+                <tbody>
+                    @foreach (var o in Model.RecentOrders)
+                    {
+                        <tr>
+                            <td><a asp-controller="Orders" asp-action="Details" asp-route-id="@o.Id">@o.Code</a></td>
+                            <td>@o.Lot?.Title</td>
+                            <td>@o.SellerCompany?.AnonCode</td>
+                            <td>@o.BuyerCompany?.AnonCode</td>
+                            <td>@Format.Vnd(o.Total)</td>
+                            <td><span class="badge @Ui.Badge(o.Status)">@o.Status.Name()</span></td>
+                        </tr>
+                    }
+                    @if (!Model.RecentOrders.Any()) { <tr><td colspan="6" class="text-muted small">Chưa có giao dịch.</td></tr> }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <script>
+        const months = @Json.Serialize(Model.ByMonth.Select(m => m.Label));
+        const gmv = @Json.Serialize(Model.ByMonth.Select(m => Math.Round(m.Gmv / 1_000_000.0, 1)));
+        const orders = @Json.Serialize(Model.ByMonth.Select(m => m.Orders));
+        new Chart(document.getElementById('gmvChart'), {
+            data: {
+                labels: months,
+                datasets: [
+                    { type: 'bar', label: 'GMV (triệu đ)', data: gmv, backgroundColor: '#1e3a8a', yAxisID: 'y' },
+                    { type: 'line', label: 'Số đơn', data: orders, borderColor: '#f59e0b', backgroundColor: '#f59e0b', yAxisID: 'y1' }
+                ]
+            },
+            options: {
+                scales: {
+                    y: { beginAtZero: true, title: { display: true, text: 'triệu đồng' } },
+                    y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, ticks: { precision: 0 }, title: { display: true, text: 'số đơn' } }
+                }
+            }
+        });
+        new Chart(document.getElementById('catChart'), {
+            type: 'bar',
+            data: {
+                labels: @Json.Serialize(Model.ByCategory.Select(c => c.Category)),
+                datasets: [{ label: 'Số lô', data: @Json.Serialize(Model.ByCategory.Select(c => c.Lots)), backgroundColor: '#1e3a8a' }]
+            },
+            options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } }
+        });
+    </script>
+}

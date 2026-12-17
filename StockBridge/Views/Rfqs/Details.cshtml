@@ -1,0 +1,111 @@
+@model Rfq
+@{
+    ViewData["Title"] = $"RFQ #{Model.Id}";
+    var side = (OfferBy)ViewBag.Side;
+    var order = ViewBag.Order as Order;
+    var lot = Model.Lot!;
+    var offers = Model.Offers.OrderBy(o => o.Id).ToList();
+    var last = offers.LastOrDefault();
+    var open = Model.Status is RfqStatus.Open or RfqStatus.Negotiating;
+    var canAccept = open && last != null && last.By != side;
+}
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h2 class="section-title mb-0">Thương lượng RFQ #@Model.Id</h2>
+            <span class="badge @Ui.Badge(Model.Status)">@Model.Status.Name()</span>
+            <span class="small text-muted ms-2">Bạn là <strong>@side.Name()</strong></span>
+        </div>
+        <a asp-action="Index" asp-route-box="@(side == OfferBy.Buyer ? "sent" : "received")" class="btn btn-link"><i class="bi bi-arrow-left"></i> Danh sách RFQ</a>
+    </div>
+
+    @if (order != null)
+    {
+        <div class="alert alert-success d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-check2-circle"></i> Hai bên đã chốt. Mã giao dịch <strong>@order.Code</strong>.</span>
+            <a class="btn btn-sm btn-success" asp-controller="Orders" asp-action="Details" asp-route-id="@order.Id">Xem đơn giao dịch</a>
+        </div>
+    }
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card">
+                <img src="@lot.CoverImage" class="card-img-top" style="height:180px;object-fit:cover" alt="" />
+                <div class="card-body small">
+                    <a asp-controller="Lots" asp-action="Details" asp-route-id="@lot.Id" class="fw-semibold">@lot.Title</a>
+                    <table class="table table-sm mt-2 mb-0">
+                        <tr><th>Giá niêm yết</th><td>@Format.Vnd(lot.UnitPrice)/@lot.Unit</td></tr>
+                        <tr><th>Còn lại</th><td>@Format.Num(lot.RemainingQuantity) @lot.Unit</td></tr>
+                        <tr><th>Bên bán</th><td>@lot.Company?.AnonCode</td></tr>
+                        <tr><th>Bên mua</th><td>@Model.BuyerCompany?.AnonCode</td></tr>
+                        <tr><th>SL yêu cầu</th><td>@Format.Num(Model.Quantity) @lot.Unit</td></tr>
+                        <tr><th>Cần trước</th><td>@Format.Date(Model.NeedBy)</td></tr>
+                        <tr><th>Giao tới</th><td>@Model.DeliveryRegion</td></tr>
+                    </table>
+                    @if (!string.IsNullOrEmpty(Model.Note)) { <div class="mt-2"><strong>Ghi chú:</strong> @Model.Note</div> }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header bg-white fw-semibold">Lịch sử trao đổi</div>
+                <div class="card-body negotiation">
+                    @if (!offers.Any())
+                    {
+                        <p class="text-muted small">Chưa có báo giá. @(side == OfferBy.Seller ? "Hãy gửi báo giá đầu tiên cho bên mua." : "Đang chờ bên bán báo giá.")</p>
+                    }
+                    @foreach (var o in offers)
+                    {
+                        var mine = o.By == side;
+                        <div class="bubble @(mine ? "mine" : "theirs")">
+                            <div class="small text-muted">@o.By.Name() · @Format.Stamp(o.CreatedAt)</div>
+                            <div class="fw-semibold">@Format.Vnd(o.UnitPrice)/@lot.Unit × @Format.Num(o.Quantity) = @Format.Vnd(o.UnitPrice * o.Quantity)</div>
+                            @if (o.ValidUntil.HasValue) { <div class="small">Hiệu lực đến @Format.Date(o.ValidUntil)</div> }
+                            @if (!string.IsNullOrEmpty(o.Message)) { <div class="small mt-1">@o.Message</div> }
+                        </div>
+                    }
+                </div>
+
+                @if (open)
+                {
+                    <div class="card-footer bg-white">
+                        @if (canAccept)
+                        {
+                            <div class="alert alert-info small d-flex justify-content-between align-items-center">
+                                <span>Đề xuất mới nhất của @(last!.By.Name()): <strong>@Format.Vnd(last.UnitPrice)</strong> × @Format.Num(last.Quantity) @lot.Unit</span>
+                                <form asp-action="Accept" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('Chấp nhận đề xuất này và tạo đơn giao dịch?')">
+                                    <button class="btn btn-success btn-sm"><i class="bi bi-check-lg"></i> Chấp nhận & chốt đơn</button>
+                                </form>
+                            </div>
+                        }
+                        <form asp-action="Offer" method="post" class="row g-2 align-items-end">
+                            <input type="hidden" name="RfqId" value="@Model.Id" />
+                            <div class="col-md-3">
+                                <label class="form-label small">Đơn giá (đ)</label>
+                                <input name="UnitPrice" type="number" min="1" step="100" class="form-control form-control-sm" value="@(last?.UnitPrice ?? Model.ProposedPrice ?? lot.UnitPrice)" required />
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label small">Số lượng</label>
+                                <input name="Quantity" type="number" min="1" max="@lot.RemainingQuantity" class="form-control form-control-sm" value="@(last?.Quantity ?? Model.Quantity)" required />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small">Hiệu lực đến</label>
+                                <input name="ValidUntil" type="date" class="form-control form-control-sm" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small">Lời nhắn</label>
+                                <input name="Message" class="form-control form-control-sm" placeholder="Điều kiện giao, thanh toán..." />
+                            </div>
+                            <div class="col-12 d-flex justify-content-between">
+                                <button type="submit" form="closeForm" class="btn btn-outline-danger btn-sm">@(side == OfferBy.Seller ? "Từ chối RFQ" : "Hủy RFQ")</button>
+                                <button class="btn btn-primary btn-sm"><i class="bi bi-reply"></i> @(side == OfferBy.Seller && !offers.Any(o => o.By == OfferBy.Seller) ? "Gửi báo giá" : "Đề xuất lại")</button>
+                            </div>
+                        </form>
+                        <form id="closeForm" asp-action="Close" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('Bạn chắc chắn muốn đóng RFQ này?')"></form>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

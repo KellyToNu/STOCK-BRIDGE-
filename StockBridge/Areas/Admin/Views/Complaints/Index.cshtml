@@ -1,0 +1,29 @@
+@model List<Complaint>
+@{ ViewData["Title"] = "Khiếu nại"; var current = ViewBag.Status as ComplaintStatus?; }
+<ul class="nav nav-pills small mb-3">
+    <li class="nav-item"><a class="nav-link @(current == null ? "active" : "")" asp-action="Index" asp-route-status="all">Tất cả</a></li>
+    @foreach (var s in Enum.GetValues<ComplaintStatus>())
+    {
+        <li class="nav-item"><a class="nav-link @(current == s ? "active" : "")" asp-action="Index" asp-route-status="@s">@s.Name()</a></li>
+    }
+</ul>
+<div class="card table-responsive">
+    <table class="table align-middle mb-0">
+        <thead class="table-light"><tr><th>#</th><th>Giao dịch</th><th>Người gửi</th><th>Lý do</th><th>Ngày</th><th>Trạng thái</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var c in Model)
+            {
+                <tr>
+                    <td>@c.Id</td>
+                    <td>@c.Order?.Code<div class="small text-muted">@c.Order?.Lot?.Title</div></td>
+                    <td class="small">@c.Company?.Name</td>
+                    <td>@c.Reason</td>
+                    <td class="small">@Format.Stamp(c.CreatedAt)</td>
+                    <td><span class="badge @Ui.Badge(c.Status)">@c.Status.Name()</span></td>
+                    <td><a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@c.Id">Xử lý</a></td>
+                </tr>
+            }
+            @if (!Model.Any()) { <tr><td colspan="7" class="text-muted small">Không có khiếu nại.</td></tr> }
+        </tbody>
+    </table>
+</div>

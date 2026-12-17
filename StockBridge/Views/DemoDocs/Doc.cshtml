@@ -1,0 +1,104 @@
+@model Order
+@{
+    Layout = null;
+    var kind = (string)ViewBag.Kind;
+    var pay = (PaymentOptions)ViewBag.Payment;
+    var buyer = Model.BuyerCompany!;
+    var seller = Model.SellerCompany!;
+    var lot = Model.Lot!;
+    var proof = Model.DepositProofs.OrderBy(p => p.Id).FirstOrDefault();
+    var title = kind switch { "Deposit" => "Minh chứng chuyển khoản đặt cọc", "Invoice" => "Hóa đơn bán hàng", _ => "Minh chứng hoàn cọc cho nhà cung cấp" };
+    string Upper(string s) => StockBridge.Services.RuleBasedAssistant.Normalize(s).ToUpperInvariant();
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>@title @Model.Code (MẪU)</title>
+    <style>
+        body { font-family: "Be Vietnam Pro", Arial, sans-serif; background: #e2e8f0; margin: 0; padding: 24px 12px; color: #0f172a; }
+        .paper { max-width: 760px; margin: 0 auto; background: #fff; padding: 36px 40px; position: relative; overflow: hidden; box-shadow: 0 6px 24px rgba(15,23,42,.15); border-radius: 6px; }
+        .wm { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+        .wm span { transform: rotate(-28deg); font-size: 42px; font-weight: 800; color: rgba(220,38,38,.13); text-align: center; line-height: 1.25; letter-spacing: 1px; }
+        .top { display: flex; justify-content: space-between; gap: 16px; border-bottom: 3px solid #1e3a8a; padding-bottom: 12px; margin-bottom: 18px; }
+        .brand { font-weight: 800; font-size: 20px; color: #1e3a8a; } .brand b { color: #d97706; }
+        h1 { font-size: 22px; text-transform: uppercase; text-align: center; margin: 8px 0 4px; color: #1e3a8a; }
+        .sub { text-align: center; font-size: 13px; color: #475569; margin-bottom: 18px; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 14px; }
+        td, th { border: 1px solid #cbd5e1; padding: 7px 9px; text-align: left; vertical-align: top; }
+        th { background: #f1f5f9; width: 34%; font-weight: 600; }
+        .items th { width: auto; text-align: center; }
+        .num { text-align: right; white-space: nowrap; }
+        .total td { font-weight: 700; background: #fef9c3; }
+        .ok { display: inline-block; border: 2px solid #16a34a; color: #16a34a; font-weight: 700; padding: 4px 12px; border-radius: 6px; transform: rotate(-4deg); }
+        .note { font-size: 12px; color: #64748b; margin-top: 16px; border-top: 1px dashed #cbd5e1; padding-top: 10px; }
+        .bar { max-width: 760px; margin: 0 auto 12px; display: flex; justify-content: flex-end; gap: 8px; }
+        .bar button { border: 0; background: #1e3a8a; color: #fff; padding: 8px 14px; border-radius: 6px; cursor: pointer; font: inherit; }
+        @@media print { body { background: #fff; padding: 0; } .paper { box-shadow: none; } .bar { display: none; } }
+        @@media (max-width: 560px) { .paper { padding: 22px 16px; } .wm span { font-size: 26px; } th { width: 40%; } }
+    </style>
+</head>
+<body>
+    <div class="bar"><button onclick="window.print()">In / Lưu PDF</button></div>
+    <div class="paper">
+        <div class="wm"><span>MẪU – DỮ LIỆU DEMO<br />KHÔNG CÓ GIÁ TRỊ PHÁP LÝ</span></div>
+        <div class="top">
+            <div class="brand">Stock<b>Bridge</b><div style="font-size:12px;font-weight:400;color:#475569">Sàn B2B hàng tồn kho · chứng từ minh họa</div></div>
+            <div style="font-size:13px;text-align:right">Mã giao dịch: <strong>@Model.Code</strong><br />Lô: @lot.Code</div>
+        </div>
+
+        @if (kind == "Deposit")
+        {
+            <h1>@title</h1>
+            <div class="sub">Bên mua chuyển tiền cọc @Model.DepositPercent% vào tài khoản của sàn StockBridge</div>
+            <table>
+                <tr><th>Ngày giao dịch</th><td>@Format.Date(proof?.TransferDate ?? Model.CreatedAt)</td></tr>
+                <tr><th>Mã tham chiếu</th><td>FT@((proof?.TransferDate ?? Model.CreatedAt).ToString("yyMMdd"))@Model.Code[^2..]0815</td></tr>
+                <tr><th>Tài khoản chuyển</th><td>@Upper(buyer.Name)<br />Ngân hàng Demo · STK 2000@(buyer.TaxCode[^6..])</td></tr>
+                <tr><th>Tài khoản nhận</th><td>@pay.AccountName<br />@pay.BankName · STK @pay.AccountNoDisplay</td></tr>
+                <tr class="total"><td>Số tiền</td><td class="num">@Format.Vnd(proof?.Amount ?? Model.DepositAmount)</td></tr>
+                <tr><th>Nội dung</th><td>@PaymentOptions.TransferContent(Model.Code)</td></tr>
+                <tr><th>Trạng thái</th><td><span class="ok">GIAO DỊCH THÀNH CÔNG</span></td></tr>
+            </table>
+        }
+        else if (kind == "Invoice")
+        {
+            <h1>@title</h1>
+            <div class="sub">Số: <strong>@Model.InvoiceNo</strong> · Ngày @Format.Date(Model.InvoiceDate)</div>
+            <table>
+                <tr><th>Đơn vị bán</th><td><strong>@seller.Name</strong><br />MST: @seller.TaxCode · @seller.Address</td></tr>
+                <tr><th>Đơn vị mua</th><td><strong>@buyer.Name</strong><br />MST: @buyer.TaxCode · @buyer.Address</td></tr>
+                <tr><th>Hình thức thanh toán</th><td>Chuyển khoản (đã đặt cọc @Model.DepositPercent% qua StockBridge)</td></tr>
+            </table>
+            <table class="items">
+                <tr><th>STT</th><th>Tên hàng hóa</th><th>ĐVT</th><th>Số lượng</th><th>Đơn giá</th><th>Thành tiền</th></tr>
+                <tr><td style="text-align:center">1</td><td>@lot.Title</td><td>@lot.Unit</td><td class="num">@Format.Num(Model.Quantity)</td><td class="num">@Format.Vnd(Model.UnitPrice)</td><td class="num">@Format.Vnd(Model.Total)</td></tr>
+                <tr class="total"><td colspan="5">Tổng tiền thanh toán</td><td class="num">@Format.Vnd(Model.Total)</td></tr>
+                <tr><td colspan="5">Đã đặt cọc qua sàn</td><td class="num">@Format.Vnd(Model.DepositAmount)</td></tr>
+                <tr><td colspan="5">Còn phải thanh toán</td><td class="num">@Format.Vnd(Model.Total - Model.DepositAmount)</td></tr>
+            </table>
+            <p style="font-size:13px">Đơn giá đã gồm thuế (bản minh họa, không thể hiện thuế suất).</p>
+        }
+        else
+        {
+            var fromCode = $"FT{Model.PayoutAt:yyMMdd}{Model.Code[^2..]}";
+            <h1>@title</h1>
+            <div class="sub">Sàn StockBridge hoàn tiền cọc đơn @Model.Code cho nhà cung cấp, đã trừ phí sàn 7%</div>
+            <table>
+                <tr><th>Ngày chuyển</th><td>@Format.Stamp(Model.PayoutAt ?? DateTime.Now)</td></tr>
+                <tr><th>Mã giao dịch</th><td>@(Model.PayoutReference ?? fromCode)</td></tr>
+                <tr><th>Tài khoản chuyển</th><td>@pay.AccountName<br />@pay.BankName · STK @pay.AccountNoDisplay</td></tr>
+                <tr><th>Tài khoản nhận</th><td>@(seller.BankAccountName ?? Upper(seller.Name))<br />@(seller.BankName ?? "Ngân hàng Demo") · STK @(seller.BankAccountNo ?? "—")</td></tr>
+                <tr><th>Tiền cọc bên mua đã chuyển</th><td class="num">@Format.Vnd(Model.DepositAmount)</td></tr>
+                <tr><th>Phí sàn 7% × @Format.Vnd(Model.Total)</th><td class="num">− @Format.Vnd(Model.PlatformFee)</td></tr>
+                <tr class="total"><td>Số tiền hoàn cọc</td><td class="num">@Format.Vnd(Model.PayoutAmount)</td></tr>
+                <tr><th>Nội dung</th><td>HOAN COC @Model.Code TRU PHI SAN 7%</td></tr>
+                <tr><th>Trạng thái</th><td><span class="ok">GIAO DỊCH THÀNH CÔNG</span></td></tr>
+            </table>
+        }
+        <div class="note">Chứng từ minh họa do hệ thống StockBridge tạo cho dữ liệu demo của đồ án. Tên doanh nghiệp, mã số thuế, số tài khoản của các bên mua/bán đều là dữ liệu giả lập. Không dùng cho mục đích kế toán, thuế hay pháp lý.</div>
+    </div>
+</body>
+</html>

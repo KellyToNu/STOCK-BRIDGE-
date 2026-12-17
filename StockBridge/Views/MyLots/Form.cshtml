@@ -1,0 +1,150 @@
+@model LotFormViewModel
+@{
+    var isNew = Model.Id == null;
+    ViewData["Title"] = isNew ? "Đăng lô hàng" : "Sửa lô hàng";
+    var conditions = Html.GetEnumSelectList<LotCondition>();
+}
+<div class="container py-4">
+    <h2 class="section-title">@ViewData["Title"]</h2>
+    <p class="text-muted">Điền đủ thông tin theo mẫu chuẩn giúp lô hàng được duyệt nhanh và người mua dễ đánh giá. Lô hàng sẽ được quản trị viên kiểm duyệt trước khi công khai.</p>
+
+    <div class="stepper mb-4">
+        <div class="step active" data-step="1"><span>1</span> Khai báo hàng</div>
+        <div class="step" data-step="2"><span>2</span> Thông tin chi tiết</div>
+        <div class="step" data-step="3"><span>3</span> Ảnh & chứng từ</div>
+        <div class="step" data-step="4"><span>4</span> Gửi xét duyệt</div>
+    </div>
+
+    <form asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" id="lotForm">
+        <div asp-validation-summary="All" class="alert alert-danger small"></div>
+
+        <div class="card mb-3 form-step" data-step="1">
+            <div class="card-body row g-3">
+                <h5 class="col-12 mb-0">1. Khai báo hàng</h5>
+                <div class="col-md-8">
+                    <label asp-for="Title" class="form-label"></label>
+                    <input asp-for="Title" class="form-control" placeholder="VD: Lô 5.000 ram giấy A4 70gsm" />
+                    <span asp-validation-for="Title" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="CategoryId" class="form-label"></label>
+                    <select asp-for="CategoryId" asp-items="ViewBag.Categories" class="form-select"><option value="">-- Chọn --</option></select>
+                    <span asp-validation-for="CategoryId" class="text-danger small"></span>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="Quantity" class="form-label"></label>
+                    <input asp-for="Quantity" class="form-control" min="1" />
+                    <span asp-validation-for="Quantity" class="text-danger small"></span>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="Unit" class="form-label"></label>
+                    <input asp-for="Unit" class="form-control" list="units" />
+                    <datalist id="units"><option value="cái" /><option value="thùng" /><option value="hộp" /><option value="ram" /><option value="kg" /><option value="cuộn" /><option value="đôi" /><option value="bộ" /><option value="chai" /></datalist>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="MinOrderQuantity" class="form-label"></label>
+                    <input asp-for="MinOrderQuantity" class="form-control" min="1" />
+                    <span asp-validation-for="MinOrderQuantity" class="text-danger small"></span>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="UnitPrice" class="form-label"></label>
+                    <input asp-for="UnitPrice" class="form-control" min="1" step="100" />
+                    <span asp-validation-for="UnitPrice" class="text-danger small"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-3 form-step" data-step="2">
+            <div class="card-body row g-3">
+                <h5 class="col-12 mb-0">2. Thông tin chi tiết</h5>
+                <div class="col-md-4">
+                    <label asp-for="Condition" class="form-label"></label>
+                    <select asp-for="Condition" asp-items="conditions" class="form-select"></select>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="ExpiryDate" class="form-label"></label>
+                    <input asp-for="ExpiryDate" class="form-control" />
+                    <span asp-validation-for="ExpiryDate" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Origin" class="form-label"></label>
+                    <input asp-for="Origin" class="form-control" />
+                </div>
+                <div class="col-md-8">
+                    <label asp-for="WarehouseLocation" class="form-label"></label>
+                    <input asp-for="WarehouseLocation" class="form-control" placeholder="VD: Kho Q.10, TP.HCM" />
+                    <span asp-validation-for="WarehouseLocation" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Region" class="form-label"></label>
+                    <select asp-for="Region" asp-items="@(new SelectList(Ui.Regions))" class="form-select"></select>
+                </div>
+                <div class="col-12">
+                    <label asp-for="DeliveryTerms" class="form-label"></label>
+                    <input asp-for="DeliveryTerms" class="form-control" placeholder="VD: Bên mua tự vận chuyển, hỗ trợ bốc xếp tại kho" />
+                </div>
+                <div class="col-12">
+                    <label asp-for="Description" class="form-label"></label>
+                    <textarea asp-for="Description" class="form-control" rows="5" placeholder="Quy cách, kích thước, lý do tồn kho, tình trạng bao bì, cách kiểm hàng..."></textarea>
+                    <span asp-validation-for="Description" class="text-danger small"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-3 form-step" data-step="3">
+            <div class="card-body row g-3">
+                <h5 class="col-12 mb-0">3. Ảnh & chứng từ</h5>
+                @if (Model.ExistingImages.Any())
+                {
+                    <div class="col-12 d-flex flex-wrap gap-2">
+                        @foreach (var img in Model.ExistingImages)
+                        {
+                            <div class="position-relative">
+                                <img src="@img.FilePath" class="rounded border" width="110" height="82" style="object-fit:cover" alt="" />
+                                <button type="submit" form="del-img-@img.Id" class="btn btn-sm btn-danger position-absolute top-0 end-0 py-0 px-1" title="Xóa ảnh">&times;</button>
+                            </div>
+                        }
+                    </div>
+                }
+                <div class="col-md-6">
+                    <label asp-for="Images" class="form-label"></label>
+                    <input asp-for="Images" type="file" multiple accept=".jpg,.jpeg,.png,.webp" class="form-control" id="imageInput" />
+                    <div class="small text-muted">Ít nhất 1 ảnh thật của lô hàng, tối đa 5 MB mỗi ảnh.</div>
+                    <div id="imagePreview" class="d-flex flex-wrap gap-2 mt-2"></div>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Documents" class="form-label"></label>
+                    <input asp-for="Documents" type="file" multiple accept=".jpg,.jpeg,.png,.pdf" class="form-control" />
+                    @if (Model.ExistingDocuments.Any())
+                    {
+                        <ul class="small mt-2 mb-0">
+                            @foreach (var d in Model.ExistingDocuments) { <li><a href="@d.FilePath" target="_blank">@d.Title</a></li> }
+                        </ul>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-3 form-step" data-step="4">
+            <div class="card-body">
+                <h5>4. Gửi xét duyệt</h5>
+                <ul class="small text-muted">
+                    <li>Bên bán chịu trách nhiệm về tính hợp pháp, xuất xứ và nội dung khai báo.</li>
+                    <li>Không đăng hàng cấm, hàng giả, hàng hết hạn sử dụng.</li>
+                    <li>Lô hàng đã duyệt nếu sửa lại sẽ phải duyệt lại.</li>
+                </ul>
+                <div class="d-flex gap-2 justify-content-end">
+                    <a asp-action="Index" class="btn btn-link">Hủy</a>
+                    <button type="submit" name="SaveAsDraft" value="true" class="btn btn-outline-secondary">Lưu nháp</button>
+                    <button type="submit" name="SaveAsDraft" value="false" class="btn btn-primary"><i class="bi bi-send"></i> Gửi xét duyệt</button>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    @foreach (var img in Model.ExistingImages)
+    {
+        <form id="del-img-@img.Id" asp-action="DeleteImage" asp-route-id="@Model.Id" asp-route-imageId="@img.Id" method="post"></form>
+    }
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -1,0 +1,70 @@
+@inject Microsoft.Extensions.Options.IOptions<PaymentOptions> PayOpt
+@{ ViewData["Title"] = "Cách hoạt động"; var pay = PayOpt.Value; }
+<div class="container py-5">
+    <h1 class="section-title">StockBridge hoạt động như thế nào?</h1>
+    <p class="lead text-muted">StockBridge kết nối doanh nghiệp có hàng tồn kho với doanh nghiệp cần nhập hàng theo lô. Sàn giữ tiền cọc của bên mua cho đến khi giao dịch hoàn tất, đối soát chứng từ ở từng bước và chỉ thu phí sàn 7%.</p>
+
+    <h4 class="mt-4" id="quy-trinh">Quy trình mua hàng</h4>
+    <div class="row g-3 how-steps">
+        @foreach (var (n, who, title, text) in new[]
+        {
+            (1, "Người mua", "Chọn mua sản phẩm", "Mua ngay theo giá niêm yết hoặc chốt giá qua RFQ. Hệ thống tạo đơn và tính tiền cọc 30%."),
+            (2, "Người mua", "Đặt cọc qua sàn", $"Chuyển cọc vào {pay.BankName} {pay.AccountNoDisplay} – {pay.AccountName}, nội dung \"<mã đơn> COC\". Có sẵn mã VietQR trên trang đơn."),
+            (3, "Người mua", "Tải minh chứng đặt cọc", "Tải ảnh / PDF giao dịch chuyển khoản lên trang đơn."),
+            (4, "Admin", "Duyệt cọc", "Sàn đối soát sao kê. Cọc hợp lệ: mở danh tính hai bên. Chưa hợp lệ: trả về kèm lý do để gửi lại."),
+            (5, "Nhà cung cấp", "Cập nhật giao hàng", "Đang chuẩn bị hàng → Đang giao hàng → Đã giao hàng."),
+            (6, "Nhà cung cấp", "Xuất & tải hóa đơn điện tử", "Sau khi giao xong, xuất hóa đơn cho bên mua và tải lên kèm số, ngày hóa đơn."),
+            (7, "Admin", "Duyệt hóa đơn", "Kiểm tra đúng bên mua, số lượng, giá trị. Sai thì yêu cầu xuất lại."),
+            (8, "Admin", "Hoàn cọc cho nhà cung cấp", "Chuyển trả tiền cọc đã trừ phí sàn 7%, tải minh chứng đã thanh toán – cả hai bên đều xem được."),
+            (9, "", "Hoàn tất giao dịch", "Hai bên đánh giá nhau. Khiếu nại được tiếp nhận từ khi cọc được duyệt.")
+        })
+        {
+            <div class="col-sm-6 col-lg-4">
+                <div class="card h-100"><div class="card-body">
+                    <div class="d-flex align-items-center gap-2 mb-1"><span class="step-circle m-0">@n</span>@if (who != "") { <span class="badge text-bg-light border">@who</span> }</div>
+                    <h6 class="mb-1">@title</h6>
+                    <p class="small text-muted mb-0">@text</p>
+                </div></div>
+            </div>
+        }
+    </div>
+
+    <div class="row g-4 mt-2">
+        <div class="col-lg-6" id="ban-hang">
+            <div class="card h-100"><div class="card-body">
+                <h5><i class="bi bi-box-seam text-primary"></i> Dành cho nhà cung cấp</h5>
+                <ol class="mb-0">
+                    <li>Đăng ký tài khoản doanh nghiệp, tải giấy phép kinh doanh.</li>
+                    <li>Khai báo <strong>tài khoản ngân hàng nhận lại tiền cọc</strong> trong hồ sơ (bắt buộc trước khi đăng lô).</li>
+                    <li>Đăng lô: tên hàng, số lượng, MOQ, giá, tình trạng, ảnh thật, chứng từ. Admin duyệt trước khi công khai.</li>
+                    <li>Nhận RFQ, chat với người mua (ẩn danh đến khi cọc được duyệt), báo giá.</li>
+                    <li>Khi cọc được duyệt: chuẩn bị hàng, giao hàng, xuất hóa đơn điện tử và nhận lại cọc (đã trừ 7%).</li>
+                </ol>
+            </div></div>
+        </div>
+        <div class="col-lg-6" id="mua-hang">
+            <div class="card h-100"><div class="card-body">
+                <h5><i class="bi bi-cart-check text-primary"></i> Dành cho người mua</h5>
+                <ol class="mb-0">
+                    <li>Đăng ký, xác minh doanh nghiệp để xem chứng từ và đặt mua.</li>
+                    <li>Lọc lô theo ngành, khu vực, giá, số lượng, tình trạng – hoặc hỏi trợ lý StockAI.</li>
+                    <li><strong>Mua ngay</strong> hoặc gửi <strong>RFQ</strong> để thương lượng; chat với nhà cung cấp khi cần.</li>
+                    <li>Chuyển cọc 30% vào tài khoản của sàn (quét VietQR) và tải minh chứng lên.</li>
+                    <li>Nhận hàng, nhận hóa đơn điện tử, thanh toán phần còn lại cho nhà cung cấp, đánh giá.</li>
+                </ol>
+            </div></div>
+        </div>
+    </div>
+
+    <h4 class="mt-5">Biểu phí</h4>
+    <table class="table table-bordered w-auto">
+        <thead class="table-light"><tr><th>Khoản</th><th>Mức</th></tr></thead>
+        <tbody>
+            <tr><td>Phí sàn (trên giá trị giao dịch)</td><td><strong>7%</strong>, cố định</td></tr>
+            <tr><td>Tiền cọc bên mua chuyển cho sàn</td><td>30% giá trị giao dịch</td></tr>
+            <tr><td>Sàn hoàn cho nhà cung cấp</td><td>Tiền cọc − phí sàn 7%</td></tr>
+            <tr><td>Đăng ký, đăng lô, gửi RFQ, chat</td><td>Miễn phí</td></tr>
+        </tbody>
+    </table>
+    <p class="small text-muted">Ví dụ: đơn 50.000.000 đ → cọc 15.000.000 đ → phí sàn 3.500.000 đ → nhà cung cấp nhận lại 11.500.000 đ; 35.000.000 đ còn lại bên mua thanh toán trực tiếp cho nhà cung cấp theo hóa đơn.</p>
+</div>

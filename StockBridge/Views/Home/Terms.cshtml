@@ -1,0 +1,22 @@
+@inject Microsoft.Extensions.Options.IOptions<PaymentOptions> PayOpt
+@{ ViewData["Title"] = "Điều khoản sử dụng"; var pay = PayOpt.Value; }
+<div class="container py-5" style="max-width: 860px">
+    <h1 class="section-title">Điều khoản sử dụng & biểu phí</h1>
+    <h5 class="mt-4">1. Vai trò của StockBridge</h5>
+    <p>StockBridge là nền tảng công nghệ kết nối doanh nghiệp bán và doanh nghiệp mua. Sàn không sở hữu hàng hóa và không tự kiểm định chất lượng. Sàn giữ tiền cọc của bên mua trong suốt giao dịch và hoàn lại cho nhà cung cấp khi giao dịch hoàn tất. Nhãn "đã xác minh" thể hiện hồ sơ đã qua kiểm tra nội bộ tại thời điểm duyệt, không thay thế chứng thư giám định.</p>
+    <h5 class="mt-4">2. Trách nhiệm của nhà cung cấp</h5>
+    <p>Nhà cung cấp chịu trách nhiệm về tính hợp pháp, xuất xứ và nội dung khai báo của lô hàng; cập nhật đúng tiến độ giao hàng; xuất hóa đơn điện tử hợp lệ cho bên mua; khai báo chính xác tài khoản ngân hàng nhận lại tiền cọc. Không đăng hàng cấm, hàng giả, hàng hết hạn hoặc không rõ nguồn gốc.</p>
+    <h5 class="mt-4" id="dat-coc">3. Đặt cọc, hóa đơn và hoàn cọc</h5>
+    <ul>
+        <li>Bên mua chuyển cọc 30% giá trị đơn vào tài khoản của sàn: <strong>@pay.BankName – @pay.AccountNoDisplay – @pay.AccountName</strong>, nội dung "&lt;mã đơn&gt; COC", rồi tải minh chứng lên.</li>
+        <li>Admin đối soát và duyệt cọc. Minh chứng chưa hợp lệ được trả lại kèm lý do. Đơn chỉ được hủy khi cọc chưa được duyệt; nếu đã chuyển tiền, sàn hoàn lại cho bên mua.</li>
+        <li>Sau khi giao hàng, nhà cung cấp tải hóa đơn điện tử; Admin duyệt hóa đơn.</li>
+        <li>Sàn hoàn tiền cọc cho nhà cung cấp sau khi trừ phí sàn và công bố minh chứng chuyển khoản cho cả hai bên. Phần giá trị còn lại bên mua thanh toán trực tiếp cho nhà cung cấp theo hóa đơn.</li>
+    </ul>
+    <h5 class="mt-4" id="phi">4. Biểu phí</h5>
+    <p>Phí sàn cố định <strong>7%</strong> trên giá trị giao dịch, được trừ vào tiền cọc khi hoàn cho nhà cung cấp. Đăng ký, đăng lô, gửi RFQ và chat đều miễn phí.</p>
+    <h5 class="mt-4" id="khieu-nai">5. Giải quyết khiếu nại</h5>
+    <p>Khiếu nại được tiếp nhận từ khi cọc được duyệt, kèm lịch sử trao đổi, chứng từ và biên bản giao nhận. Quản trị viên đối chiếu dữ liệu đã lưu và kết luận: tiếp tục giao dịch hoặc hủy đơn.</p>
+    <h5 class="mt-4" id="du-lieu">6. Bảo vệ dữ liệu</h5>
+    <p>Thông tin doanh nghiệp được hiển thị bằng mã ẩn danh cho đến khi cọc được duyệt; trong thời gian này, số điện thoại / email gửi qua chat sẽ tự động bị ẩn. Chứng từ chỉ hiển thị cho doanh nghiệp đã xác minh. Trợ lý StockAI chạy trên máy chủ của sàn, không gửi câu hỏi cho dịch vụ bên ngoài.</p>
+</div>

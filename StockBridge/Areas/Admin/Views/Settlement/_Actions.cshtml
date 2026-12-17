@@ -1,0 +1,72 @@
+@model Order
+@{
+    var back = Context.Request.Path + Context.Request.QueryString;
+    var seller = Model.SellerCompany;
+}
+@if (Model.Status == OrderStatus.DepositSubmitted)
+{
+    <div class="settle-box">
+        <div class="small mb-2">Bên mua báo đã chuyển cọc <strong>@Format.Vnd(Model.DepositAmount)</strong> với nội dung <code>@PaymentOptions.TransferContent(Model.Code)</code>. Đối chiếu sao kê tài khoản sàn trước khi duyệt.</div>
+        <ul class="small mb-2 ps-3">
+            @foreach (var p in Model.DepositProofs.OrderByDescending(p => p.Id))
+            {
+                <li>@Format.Vnd(p.Amount) · ngày @Format.Date(p.TransferDate) · <a href="@p.FilePath" target="_blank">xem minh chứng</a> @(p.Note != null ? "· " + p.Note : "")
+                    @if (p.Amount < Model.DepositAmount) { <span class="badge text-bg-danger">thiếu @Format.Vnd(Model.DepositAmount - p.Amount)</span> }
+                </li>
+            }
+        </ul>
+        <div class="d-flex flex-wrap gap-2">
+            <form asp-area="Admin" asp-controller="Settlement" asp-action="ApproveDeposit" asp-route-id="@Model.Id" method="post">
+                <input type="hidden" name="returnUrl" value="@back" />
+                <button class="btn btn-success btn-sm"><i class="bi bi-check2-circle"></i> Duyệt cọc</button>
+            </form>
+            <form asp-area="Admin" asp-controller="Settlement" asp-action="RejectDeposit" asp-route-id="@Model.Id" method="post" class="d-flex gap-2 flex-grow-1">
+                <input type="hidden" name="returnUrl" value="@back" />
+                <input name="reason" class="form-control form-control-sm" placeholder="Lý do từ chối (VD: chưa thấy tiền về)" />
+                <button class="btn btn-outline-danger btn-sm text-nowrap">Từ chối</button>
+            </form>
+        </div>
+    </div>
+}
+else if (Model.Status == OrderStatus.InvoiceSubmitted)
+{
+    <div class="settle-box">
+        <div class="small mb-2">Hóa đơn điện tử số <strong>@Model.InvoiceNo</strong> ngày @Format.Date(Model.InvoiceDate) · <a href="@Model.InvoicePath" target="_blank"><i class="bi bi-file-earmark-text"></i> xem hóa đơn</a></div>
+        <div class="small text-muted mb-2">Kiểm tra: đúng tên bên mua, đúng số lượng @Format.Num(Model.Quantity) @Model.Lot?.Unit và tổng tiền @Format.Vnd(Model.Total).</div>
+        <div class="d-flex flex-wrap gap-2">
+            <form asp-area="Admin" asp-controller="Settlement" asp-action="ApproveInvoice" asp-route-id="@Model.Id" method="post">
+                <input type="hidden" name="returnUrl" value="@back" />
+                <button class="btn btn-success btn-sm"><i class="bi bi-check2-circle"></i> Duyệt hóa đơn</button>
+            </form>
+            <form asp-area="Admin" asp-controller="Settlement" asp-action="RejectInvoice" asp-route-id="@Model.Id" method="post" class="d-flex gap-2 flex-grow-1">
+                <input type="hidden" name="returnUrl" value="@back" />
+                <input name="reason" class="form-control form-control-sm" placeholder="Lý do (VD: sai tên bên mua)" />
+                <button class="btn btn-outline-danger btn-sm text-nowrap">Yêu cầu xuất lại</button>
+            </form>
+        </div>
+    </div>
+}
+else if (Model.Status == OrderStatus.InvoiceApproved)
+{
+    <div class="settle-box">
+        <table class="table table-sm small mb-2 settle-calc">
+            <tr><td>Tiền cọc bên mua đã chuyển (@Model.DepositPercent%)</td><td class="text-end">@Format.Vnd(Model.DepositAmount)</td></tr>
+            <tr><td>Phí sàn 7% × @Format.Vnd(Model.Total)</td><td class="text-end text-danger">− @Format.Vnd(Model.PlatformFee)</td></tr>
+            <tr class="fw-bold"><td>Hoàn cọc cho nhà cung cấp</td><td class="text-end text-success">@Format.Vnd(Model.PayoutAmount)</td></tr>
+        </table>
+        @if (seller != null && seller.HasPayoutAccount)
+        {
+            <div class="small mb-2"><i class="bi bi-bank"></i> Chuyển đến: <strong>@seller.BankName</strong> · STK <strong>@seller.BankAccountNo</strong> · @seller.BankAccountName</div>
+        }
+        else
+        {
+            <div class="alert alert-warning small py-2 mb-2">Nhà cung cấp chưa khai báo tài khoản nhận tiền. Liên hệ @seller?.Phone để bổ sung trong hồ sơ doanh nghiệp.</div>
+        }
+        <form asp-area="Admin" asp-controller="Settlement" asp-action="Payout" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" class="row g-2">
+            <input type="hidden" name="returnUrl" value="@back" />
+            <div class="col-md-5"><input name="reference" class="form-control form-control-sm" placeholder="Mã giao dịch ngân hàng (không bắt buộc)" /></div>
+            <div class="col-md-5"><input name="file" type="file" accept=".jpg,.jpeg,.png,.pdf" class="form-control form-control-sm" required title="Minh chứng đã chuyển tiền" /></div>
+            <div class="col-md-2 d-grid"><button class="btn btn-primary btn-sm text-nowrap" onclick="return confirm('Xác nhận đã chuyển @Format.Vnd(Model.PayoutAmount) cho nhà cung cấp?')">Hoàn cọc</button></div>
+        </form>
+    </div>
+}

@@ -1,0 +1,78 @@
+@inject StockBridge.Data.AppDbContext AdminDb
+@{
+    var c = ViewContext.RouteData.Values["controller"]?.ToString();
+    var a = ViewContext.RouteData.Values["action"]?.ToString();
+    string Active(string name, string? action = null) => c == name && (action == null || a == action) ? "active" : "";
+    var nDeposits = AdminDb.Orders.Count(o => o.Status == OrderStatus.DepositSubmitted);
+    var nInvoices = AdminDb.Orders.Count(o => o.Status == OrderStatus.InvoiceSubmitted);
+    var nPayouts = AdminDb.Orders.Count(o => o.Status == OrderStatus.InvoiceApproved);
+    var nLots = AdminDb.Lots.Count(l => l.Status == LotStatus.PendingReview);
+    var nComplaints = AdminDb.Complaints.Count(x => x.Status == ComplaintStatus.Open);
+    string Badge(int n) => n > 0 ? $"<span class=\"badge rounded-pill text-bg-warning ms-auto\">{n}</span>" : "";
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Quản trị StockBridge</title>
+    <link rel="icon" href="~/img/logo.svg" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="admin">
+    <div class="d-flex">
+        <aside class="admin-sidebar d-none d-md-flex flex-column p-3">
+            <a class="d-flex align-items-center gap-2 mb-4 text-decoration-none" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
+                <img src="~/img/logo.svg" height="32" alt="" /><span class="brand-text text-white">Stock<span>Bridge</span></span>
+            </a>
+            <nav class="nav nav-pills flex-column gap-1">
+                <a class="nav-link @Active("Dashboard")" asp-area="Admin" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-speedometer2"></i> Tổng quan</a>
+                <a class="nav-link @Active("Companies")" asp-area="Admin" asp-controller="Companies" asp-action="Index"><i class="bi bi-building-check"></i> Doanh nghiệp</a>
+                <a class="nav-link d-flex align-items-center @Active("Lots")" asp-area="Admin" asp-controller="Lots" asp-action="Index"><i class="bi bi-box-seam"></i> Kiểm duyệt lô @Html.Raw(Badge(nLots))</a>
+                <a class="nav-link @Active("Categories")" asp-area="Admin" asp-controller="Categories" asp-action="Index"><i class="bi bi-tags"></i> Ngành hàng</a>
+                <a class="nav-link @Active("Orders")" asp-area="Admin" asp-controller="Orders" asp-action="Index"><i class="bi bi-receipt"></i> Giao dịch</a>
+                <div class="admin-nav-group">Đối soát tiền cọc</div>
+                <a class="nav-link d-flex align-items-center @Active("Settlement", "Deposits")" asp-area="Admin" asp-controller="Settlement" asp-action="Deposits"><i class="bi bi-cash-coin"></i> Duyệt cọc @Html.Raw(Badge(nDeposits))</a>
+                <a class="nav-link d-flex align-items-center @Active("Settlement", "Invoices")" asp-area="Admin" asp-controller="Settlement" asp-action="Invoices"><i class="bi bi-file-earmark-check"></i> Duyệt hóa đơn @Html.Raw(Badge(nInvoices))</a>
+                <a class="nav-link d-flex align-items-center @Active("Settlement", "Payouts")" asp-area="Admin" asp-controller="Settlement" asp-action="Payouts"><i class="bi bi-arrow-return-right"></i> Hoàn cọc cho NCC @Html.Raw(Badge(nPayouts))</a>
+                <a class="nav-link d-flex align-items-center @Active("Complaints")" asp-area="Admin" asp-controller="Complaints" asp-action="Index"><i class="bi bi-flag"></i> Khiếu nại @Html.Raw(Badge(nComplaints))</a>
+            </nav>
+            <div class="mt-auto small">
+                <a class="text-white-50" asp-area="" asp-controller="Home" asp-action="Index"><i class="bi bi-box-arrow-up-right"></i> Xem website</a>
+                <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="mt-2">
+                    <button class="btn btn-sm btn-outline-light w-100">Đăng xuất</button>
+                </form>
+            </div>
+        </aside>
+        <div class="flex-grow-1 admin-main">
+            <header class="bg-white border-bottom px-4 py-3 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">@ViewData["Title"]</h5>
+                <div class="d-md-none dropdown">
+                    <button class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown">Menu</button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Tổng quan</a></li>
+                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Companies" asp-action="Index">Doanh nghiệp</a></li>
+                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Lots" asp-action="Index">Kiểm duyệt lô</a></li>
+                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Categories" asp-action="Index">Ngành hàng</a></li>
+                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Orders" asp-action="Index">Giao dịch</a></li>
+                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Settlement" asp-action="Deposits">Duyệt cọc (@nDeposits)</a></li>
+                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Settlement" asp-action="Invoices">Duyệt hóa đơn (@nInvoices)</a></li>
+                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Settlement" asp-action="Payouts">Hoàn cọc cho NCC (@nPayouts)</a></li>
+                        <li><a class="dropdown-item" asp-area="Admin" asp-controller="Complaints" asp-action="Index">Khiếu nại</a></li>
+                    </ul>
+                </div>
+                <span class="small text-muted d-none d-md-inline"><i class="bi bi-person-circle"></i> @User.Identity?.Name</span>
+            </header>
+            <partial name="_Flash" />
+            <div class="p-4">
+                @RenderBody()
+            </div>
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

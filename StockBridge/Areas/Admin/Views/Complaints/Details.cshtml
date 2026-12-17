@@ -1,0 +1,64 @@
+@model Complaint
+@{ ViewData["Title"] = $"Khiếu nại #{Model.Id}"; var o = Model.Order!; }
+<a asp-action="Index" class="small"><i class="bi bi-arrow-left"></i> Danh sách khiếu nại</a>
+<div class="row g-4 mt-1">
+    <div class="col-lg-7">
+        <div class="card mb-4 border-danger">
+            <div class="card-body">
+                <div class="d-flex justify-content-between"><h5>@Model.Reason</h5><span class="badge @Ui.Badge(Model.Status) align-self-start">@Model.Status.Name()</span></div>
+                <div class="small text-muted mb-2">Gửi bởi @Model.Company?.Name · @Format.Stamp(Model.CreatedAt)</div>
+                <p style="white-space: pre-line">@Model.Detail</p>
+                @if (Model.EvidencePath != null)
+                {
+                    <a href="@Model.EvidencePath" target="_blank" class="btn btn-sm btn-outline-secondary"><i class="bi bi-paperclip"></i> Xem minh chứng</a>
+                }
+            </div>
+        </div>
+        <div class="card mb-4">
+            <div class="card-body">
+                <h6>Giao dịch @o.Code · <span class="badge @Ui.Badge(o.Status)">@o.Status.Name()</span></h6>
+                <table class="table table-sm">
+                    <tr><th>Lô hàng</th><td>@o.Lot?.Title</td></tr>
+                    <tr><th>Bên bán</th><td>@o.SellerCompany?.Name · @o.SellerCompany?.Phone</td></tr>
+                    <tr><th>Bên mua</th><td>@o.BuyerCompany?.Name · @o.BuyerCompany?.Phone</td></tr>
+                    <tr><th>Giá trị</th><td>@Format.Num(o.Quantity) × @Format.Vnd(o.UnitPrice) = @Format.Vnd(o.Total)</td></tr>
+                </table>
+                <h6>Chứng từ cọc</h6>
+                <ul class="small">
+                    @foreach (var p in o.DepositProofs) { <li>@Format.Vnd(p.Amount) · @Format.Date(p.TransferDate) · <a href="@p.FilePath" target="_blank">xem</a></li> }
+                </ul>
+                <h6>Lịch sử</h6>
+                <ul class="timeline">
+                    @foreach (var h in o.History.OrderBy(h => h.ChangedAt).ThenBy(h => h.Id))
+                    {
+                        <li><div class="small fw-semibold">@h.Status.Name()</div><div class="small text-muted">@Format.Stamp(h.ChangedAt) · @h.ChangedBy</div>@if (h.Note != null) { <div class="small">@h.Note</div> }</li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <form asp-action="Resolve" asp-route-id="@Model.Id" method="post" class="card">
+            <div class="card-body">
+                <h6>Kết luận xử lý</h6>
+                <div class="mb-2">
+                    <label class="form-label small">Kết quả khiếu nại</label>
+                    <select name="status" class="form-select form-select-sm">
+                        <option value="Resolved">Đã giải quyết (chấp nhận khiếu nại / hai bên thỏa thuận)</option>
+                        <option value="Rejected">Không chấp nhận khiếu nại</option>
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small">Xử lý đơn giao dịch</label>
+                    <select name="outcome" class="form-select form-select-sm">
+                        <option value="keep">Giữ nguyên trạng thái đơn</option>
+                        <option value="resume">Tiếp tục quy trình (về bước trước khi khiếu nại)</option>
+                        <option value="cancel">Hủy đơn, trả số lượng về lô</option>
+                    </select>
+                </div>
+                <textarea name="adminNote" class="form-control mb-2" rows="4" placeholder="Kết luận gửi hai bên (bắt buộc)">@Model.AdminNote</textarea>
+                <button class="btn btn-primary w-100">Lưu kết luận</button>
+            </div>
+        </form>
+    </div>
+</div>

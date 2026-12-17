@@ -1,0 +1,69 @@
+@model Lot
+@{ ViewData["Title"] = "Kiểm duyệt: " + Model.Code; }
+<a asp-action="Index" class="small"><i class="bi bi-arrow-left"></i> Danh sách lô</a>
+<div class="row g-4 mt-1">
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <h5>@Model.Title</h5>
+                    <span class="badge @Ui.Badge(Model.Status) align-self-start">@Model.Status.Name()</span>
+                </div>
+                <div class="d-flex flex-wrap gap-2 my-3">
+                    @foreach (var img in Model.Images)
+                    {
+                        <a href="@img.FilePath" target="_blank"><img src="@img.FilePath" class="rounded border" width="150" height="112" style="object-fit:cover" alt="" /></a>
+                    }
+                    @if (!Model.Images.Any()) { <div class="alert alert-warning small mb-0">Lô chưa có ảnh thực tế.</div> }
+                </div>
+                <p style="white-space: pre-line">@Model.Description</p>
+                <table class="table table-sm mb-0">
+                    <tr><th>Ngành hàng</th><td>@Model.Category?.Name</td><th>Tình trạng</th><td>@Model.Condition.Name()</td></tr>
+                    <tr><th>Số lượng</th><td>@Format.Num(Model.Quantity) @Model.Unit (MOQ @Model.MinOrderQuantity)</td><th>Đơn giá</th><td>@Format.Vnd(Model.UnitPrice)</td></tr>
+                    <tr><th>Tổng giá trị</th><td>@Format.Vnd(Model.TotalValue)</td><th>Hạn sử dụng</th><td>@Format.Date(Model.ExpiryDate)</td></tr>
+                    <tr><th>Xuất xứ</th><td>@Model.Origin</td><th>Kho</th><td>@Model.WarehouseLocation (@Model.Region)</td></tr>
+                </table>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <h6>Chứng từ lô hàng</h6>
+                @if (!Model.Documents.Any()) { <p class="small text-muted mb-0">Không có chứng từ.</p> }
+                <ul class="mb-0">
+                    @foreach (var d in Model.Documents) { <li><a href="@d.FilePath" target="_blank">@d.Title</a></li> }
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card mb-4">
+            <div class="card-body small">
+                <h6>Bên bán</h6>
+                <div class="fw-semibold">@Model.Company?.Name</div>
+                <div>MST @Model.Company?.TaxCode · <span class="badge @Ui.Badge(Model.Company!.Status)">@Model.Company.Status.Name()</span></div>
+                <div>@Model.Company.Documents.Count giấy tờ xác minh</div>
+                <a asp-controller="Companies" asp-action="Details" asp-route-id="@Model.CompanyId">Xem hồ sơ doanh nghiệp</a>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <h6>Checklist kiểm duyệt</h6>
+                <ul class="small">
+                    <li>Ngành hàng được phép, không thuộc hàng cấm / hạn chế</li>
+                    <li>Ảnh thật, khớp với mô tả và số lượng</li>
+                    <li>Hạn sử dụng còn phù hợp (nếu có)</li>
+                    <li>Chứng từ nguồn gốc phù hợp với giá trị lô</li>
+                    <li>Giá không bất thường so với thị trường</li>
+                </ul>
+                <form asp-action="Review" asp-route-id="@Model.Id" method="post">
+                    <textarea name="note" class="form-control mb-2" rows="3" placeholder="Ghi chú cho bên bán (bắt buộc khi từ chối / ẩn)">@Model.ReviewNote</textarea>
+                    <div class="d-grid gap-2">
+                        <button name="decision" value="approve" class="btn btn-success"><i class="bi bi-check2-circle"></i> Duyệt & công khai</button>
+                        <button name="decision" value="reject" class="btn btn-outline-danger">Từ chối, yêu cầu sửa</button>
+                        <button name="decision" value="hide" class="btn btn-outline-secondary">Ẩn lô (vi phạm)</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

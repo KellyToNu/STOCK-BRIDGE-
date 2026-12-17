@@ -1,0 +1,308 @@
+@model Order
+@{
+    ViewData["Title"] = $"Giao dịch {Model.Code}";
+    var isBuyer = (bool)ViewBag.IsBuyer;
+    var myReview = ViewBag.MyReview as Review;
+    var lot = Model.Lot!;
+    var partner = isBuyer ? Model.SellerCompany! : Model.BuyerCompany!;
+    var stepIndex = Ui.StepIndex(Model.Status);
+    var pay = (PaymentOptions)ViewBag.Payment;
+    var content = PaymentOptions.TransferContent(Model.Code);
+    var partnerLabel = Model.IdentityRevealed ? partner.Name : (isBuyer ? partner.AnonCode : $"Người mua #{partner.Id}");
+}
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h2 class="section-title mb-0">Giao dịch @Model.Code</h2>
+            <span class="badge @Ui.Badge(Model.Status)">@Model.Status.Name()</span>
+            <span class="small text-muted ms-2">Bạn là <strong>@(isBuyer ? "bên mua" : "bên bán")</strong></span>
+        </div>
+        <a asp-action="Index" asp-route-role="@(isBuyer ? "buy" : "sell")" class="btn btn-link"><i class="bi bi-arrow-left"></i> Danh sách đơn</a>
+    </div>
+
+    @if (Model.Status is not (OrderStatus.Cancelled or OrderStatus.Disputed))
+    {
+        <div class="order-steps-wrap mb-4">
+            <div class="order-steps">
+                @for (var i = 0; i < Ui.OrderSteps.Length; i++)
+                {
+                    var st = Ui.OrderSteps[i];
+                    <div class="order-step @(i < stepIndex || Model.Status == OrderStatus.Completed ? "done" : i == stepIndex ? "current" : "")">
+                        <div class="dot">@(i < stepIndex || Model.Status == OrderStatus.Completed ? "✓" : (i + 1).ToString())</div>
+                        <div class="small lh-sm">@st.Label</div>
+                        @if (st.Who != "") { <div class="who">@st.Who</div> }
+                    </div>
+                }
+            </div>
+        </div>
+    }
+    @if (Model.RejectReason != null && ((isBuyer && Model.Status == OrderStatus.AwaitingDeposit) || (!isBuyer && Model.Status == OrderStatus.Delivered)))
+    {
+        <div class="alert alert-danger"><i class="bi bi-exclamation-octagon"></i> <strong>StockBridge đã từ chối @(isBuyer ? "minh chứng cọc" : "hóa đơn"):</strong> @Model.RejectReason. Vui lòng gửi lại.</div>
+    }
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            @* ---------- Hành động theo bước ---------- *@
+            @if (isBuyer && Model.Status is OrderStatus.AwaitingDeposit or OrderStatus.DepositSubmitted)
+            {
+                <div class="card border-warning mb-4 deposit-card">
+                    <div class="card-body">
+                        <h5 class="mb-1"><i class="bi bi-cash-coin"></i> Đặt cọc @Model.DepositPercent%: <span class="text-danger">@Format.Vnd(Model.DepositAmount)</span></h5>
+                        <p class="small text-muted mb-3">Chuyển khoản tiền cọc vào tài khoản của StockBridge. Sàn giữ cọc đến khi giao dịch hoàn tất, rồi hoàn cho nhà cung cấp (đã trừ phí sàn 7%).</p>
+                        <div class="row g-3 align-items-center mb-3">
+                            <div class="col-sm-auto text-center">
+                                <div class="qr-frame">
+                                    <img src="@ViewBag.QrImage" width="190" height="190" alt="Mã VietQR chuyển cọc đơn @Model.Code" />
+                                    <div class="qr-cap">Quét bằng app ngân hàng</div>
+                                </div>
+                            </div>
+                            <div class="col-sm">
+                                <dl class="bank-info mb-0">
+                                    <dt>Ngân hàng</dt><dd>@pay.BankName</dd>
+                                    <dt>Số tài khoản</dt><dd><strong class="fs-5">@pay.AccountNoDisplay</strong> <button type="button" class="btn btn-sm btn-copy" data-copy="@pay.AccountNo"><i class="bi bi-copy"></i> Sao chép</button></dd>
+                                    <dt>Chủ tài khoản</dt><dd>@pay.AccountName</dd>
+                                    <dt>Số tiền</dt><dd><strong class="text-danger">@Format.Vnd(Model.DepositAmount)</strong> <button type="button" class="btn btn-sm btn-copy" data-copy="@Model.DepositAmount"><i class="bi bi-copy"></i> Sao chép</button></dd>
+                                    <dt>Nội dung</dt><dd><code class="fs-6">@content</code> <button type="button" class="btn btn-sm btn-copy" data-copy="@content"><i class="bi bi-copy"></i> Sao chép</button></dd>
+                                </dl>
+                            </div>
+                        </div>
+                        @if (Model.Status == OrderStatus.DepositSubmitted)
+                        {
+                            <div class="alert alert-info small mb-3"><i class="bi bi-hourglass-split"></i> Đã gửi minh chứng, StockBridge đang đối soát và duyệt cọc. Bạn có thể gửi bổ sung nếu cần.</div>
+                        }
+                        <h6 class="small fw-bold text-uppercase text-muted">Tải minh chứng đã chuyển cọc</h6>
+                        <form asp-action="UploadDeposit" method="post" enctype="multipart/form-data" class="row g-2">
+                            <input type="hidden" name="OrderId" value="@Model.Id" />
+                            <div class="col-md-4"><label class="form-label small">Số tiền đã chuyển (đ)</label><input name="Amount" type="number" min="1" class="form-control form-control-sm" value="@Model.DepositAmount" required /></div>
+                            <div class="col-md-4"><label class="form-label small">Ngày chuyển</label><input name="TransferDate" type="date" class="form-control form-control-sm" value="@DateTime.Today.ToString("yyyy-MM-dd")" required /></div>
+                            <div class="col-md-4"><label class="form-label small">Ảnh / PDF chứng từ</label><input name="File" type="file" accept=".jpg,.jpeg,.png,.pdf" class="form-control form-control-sm" required /></div>
+                            <div class="col-12"><input name="Note" class="form-control form-control-sm" placeholder="Ghi chú (VD: mã giao dịch ngân hàng)" /></div>
+                            <div class="col-12 text-end"><button class="btn btn-warning btn-sm"><i class="bi bi-upload"></i> Gửi minh chứng cọc</button></div>
+                        </form>
+                    </div>
+                </div>
+            }
+
+            @if (!isBuyer && Model.Status == OrderStatus.AwaitingDeposit)
+            {
+                <div class="alert alert-warning"><i class="bi bi-hourglass"></i> Đang chờ bên mua chuyển cọc @Format.Vnd(Model.DepositAmount) vào tài khoản StockBridge.</div>
+            }
+            @if (!isBuyer && Model.Status == OrderStatus.DepositSubmitted)
+            {
+                <div class="alert alert-info"><i class="bi bi-hourglass-split"></i> Bên mua đã gửi minh chứng cọc. StockBridge đang đối soát; khi cọc được duyệt bạn sẽ nhận thông báo để chuẩn bị hàng.</div>
+            }
+
+            @if (!isBuyer && Model.Status is OrderStatus.DepositApproved or OrderStatus.Preparing or OrderStatus.Shipping)
+            {
+                var (action, title, btn, hint) = Model.Status switch
+                {
+                    OrderStatus.DepositApproved => ("MarkPreparing", "Cọc đã được duyệt – bắt đầu chuẩn bị hàng", "Đang chuẩn bị hàng", "Ghi chú: kiểm đếm, đóng gói, ngày dự kiến giao..."),
+                    OrderStatus.Preparing => ("MarkShipping", "Hàng đã sẵn sàng – bàn giao vận chuyển", "Đang giao hàng", "Đơn vị vận chuyển, mã vận đơn, ngày giao dự kiến..."),
+                    _ => ("MarkDelivered", "Xác nhận đã giao hàng cho bên mua", "Đã giao hàng", "Người nhận, thời gian nhận, biên bản giao nhận...")
+                };
+                <div class="card border-primary mb-4">
+                    <div class="card-body">
+                        <h5><i class="bi bi-truck"></i> @title</h5>
+                        <form asp-action="@action" asp-route-id="@Model.Id" method="post" class="d-flex flex-wrap flex-sm-nowrap gap-2">
+                            <input name="note" class="form-control form-control-sm" placeholder="@hint" />
+                            <button class="btn btn-primary btn-sm text-nowrap"><i class="bi bi-arrow-right-circle"></i> Cập nhật: @btn</button>
+                        </form>
+                    </div>
+                </div>
+            }
+
+            @if (!isBuyer && Model.Status is OrderStatus.Delivered or OrderStatus.InvoiceSubmitted)
+            {
+                <div class="card border-success mb-4">
+                    <div class="card-body">
+                        <h5><i class="bi bi-file-earmark-text"></i> @(Model.Status == OrderStatus.Delivered ? "Xuất hóa đơn điện tử cho bên mua" : "Hóa đơn đã gửi – chờ StockBridge duyệt")</h5>
+                        <p class="small text-muted">Xuất hóa đơn điện tử cho bên mua (@partnerLabel) với tổng tiền @Format.Vnd(Model.Total), rồi tải file hóa đơn lên. Sau khi hóa đơn được duyệt, StockBridge hoàn cọc @Format.Vnd(Model.PayoutAmount) vào tài khoản @(((Company)Model.SellerCompany!).HasPayoutAccount ? Model.SellerCompany!.BankName + " " + Model.SellerCompany.BankAccountNo : "nhận tiền của bạn (hãy khai báo trong hồ sơ)").</p>
+                        @if (Model.InvoicePath != null)
+                        {
+                            <div class="small mb-2">Đã gửi: số <strong>@Model.InvoiceNo</strong> · @Format.Date(Model.InvoiceDate) · <a href="@Model.InvoicePath" target="_blank">xem</a>@(Model.Status == OrderStatus.InvoiceSubmitted ? " · có thể gửi lại để thay thế" : "")</div>
+                        }
+                        <form asp-action="UploadInvoice" method="post" enctype="multipart/form-data" class="row g-2">
+                            <input type="hidden" name="OrderId" value="@Model.Id" />
+                            <div class="col-md-4"><label class="form-label small">Số hóa đơn</label><input name="InvoiceNo" class="form-control form-control-sm" required maxlength="50" placeholder="VD: 0000123" /></div>
+                            <div class="col-md-3"><label class="form-label small">Ngày hóa đơn</label><input name="InvoiceDate" type="date" class="form-control form-control-sm" value="@DateTime.Today.ToString("yyyy-MM-dd")" required /></div>
+                            <div class="col-md-5"><label class="form-label small">File hóa đơn (PDF/ảnh)</label><input name="File" type="file" accept=".pdf,.jpg,.jpeg,.png" class="form-control form-control-sm" required /></div>
+                            <div class="col-12 text-end"><button class="btn btn-success btn-sm"><i class="bi bi-upload"></i> Gửi hóa đơn</button></div>
+                        </form>
+                    </div>
+                </div>
+            }
+
+            @if (isBuyer && Model.Status is OrderStatus.DepositApproved or OrderStatus.Preparing or OrderStatus.Shipping or OrderStatus.Delivered or OrderStatus.InvoiceSubmitted or OrderStatus.InvoiceApproved)
+            {
+                var msg = Model.Status switch
+                {
+                    OrderStatus.DepositApproved => "StockBridge đã nhận đủ cọc. Nhà cung cấp sẽ chuẩn bị hàng.",
+                    OrderStatus.Preparing => "Nhà cung cấp đang chuẩn bị hàng.",
+                    OrderStatus.Shipping => "Hàng đang được giao đến bạn. Kiểm tra số lượng, chất lượng khi nhận; nếu sai lệch hãy gửi khiếu nại.",
+                    OrderStatus.Delivered => "Nhà cung cấp báo đã giao hàng và sẽ xuất hóa đơn điện tử cho bạn.",
+                    OrderStatus.InvoiceSubmitted => "Nhà cung cấp đã xuất hóa đơn, StockBridge đang duyệt.",
+                    _ => "Hóa đơn đã được duyệt. StockBridge đang hoàn cọc cho nhà cung cấp."
+                };
+                <div class="alert alert-primary"><i class="bi bi-info-circle"></i> @msg</div>
+            }
+            @if (!isBuyer && Model.Status == OrderStatus.InvoiceApproved)
+            {
+                <div class="alert alert-info"><i class="bi bi-bank"></i> Hóa đơn đã được duyệt. StockBridge sẽ hoàn @Format.Vnd(Model.PayoutAmount) (cọc @Format.Vnd(Model.DepositAmount) − phí sàn 7% @Format.Vnd(Model.PlatformFee)) vào tài khoản của bạn.</div>
+            }
+
+            @if (Model.Status == OrderStatus.Completed && Model.PayoutProofPath != null)
+            {
+                <div class="card border-success mb-4">
+                    <div class="card-body">
+                        <h5 class="text-success"><i class="bi bi-patch-check"></i> Giao dịch hoàn tất – đã hoàn cọc cho nhà cung cấp</h5>
+                        <table class="table table-sm small mb-2 settle-calc">
+                            <tr><td>Tiền cọc bên mua đã chuyển cho sàn</td><td class="text-end">@Format.Vnd(Model.DepositAmount)</td></tr>
+                            <tr><td>Phí sàn 7% × @Format.Vnd(Model.Total)</td><td class="text-end text-danger">− @Format.Vnd(Model.PlatformFee)</td></tr>
+                            <tr class="fw-bold"><td>Đã hoàn cho nhà cung cấp</td><td class="text-end text-success">@Format.Vnd(Model.PayoutAmount)</td></tr>
+                        </table>
+                        <div class="small">Ngày hoàn: @Format.Stamp(Model.PayoutAt ?? Model.CompletedAt ?? DateTime.Now) @(Model.PayoutReference != null ? "· Mã GD: " + Model.PayoutReference : "")
+                            · <a href="@Model.PayoutProofPath" target="_blank"><i class="bi bi-receipt"></i> Minh chứng đã thanh toán cọc</a></div>
+                    </div>
+                </div>
+            }
+
+            @if (Model.Status == OrderStatus.Completed && myReview == null)
+            {
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h5>Đánh giá đối tác @partner.AnonCode</h5>
+                        <form asp-action="Review" asp-route-id="@Model.Id" method="post" class="row g-2">
+                            <div class="col-md-3">
+                                <select name="rating" class="form-select form-select-sm">
+                                    @for (var s = 5; s >= 1; s--) { <option value="@s">@s ★</option> }
+                                </select>
+                            </div>
+                            <div class="col-md-7"><input name="comment" class="form-control form-control-sm" placeholder="Hàng đúng mô tả? Phản hồi nhanh? Giao đúng hẹn?" /></div>
+                            <div class="col-md-2"><button class="btn btn-primary btn-sm w-100">Gửi</button></div>
+                        </form>
+                    </div>
+                </div>
+            }
+
+            @* ---------- Thông tin đơn ---------- *@
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5>Thông tin giao dịch</h5>
+                    <div class="d-flex gap-3 mb-3">
+                        <img src="@lot.CoverImage" class="rounded" width="96" height="72" style="object-fit:cover" alt="" />
+                        <div>
+                            <a asp-controller="Lots" asp-action="Details" asp-route-id="@lot.Id" class="fw-semibold">@lot.Title</a>
+                            <div class="small text-muted">@lot.Code · @(Model.RfqId.HasValue ? $"Từ RFQ #{Model.RfqId}" : "Mua ngay theo giá niêm yết")</div>
+                        </div>
+                    </div>
+                    <table class="table table-sm mb-0">
+                        <tr><th>Số lượng</th><td>@Format.Num(Model.Quantity) @lot.Unit</td></tr>
+                        <tr><th>Đơn giá chốt</th><td>@Format.Vnd(Model.UnitPrice)</td></tr>
+                        <tr><th>Giá trị giao dịch</th><td class="fw-bold">@Format.Vnd(Model.Total)</td></tr>
+                        <tr><th>Tiền cọc (@Model.DepositPercent%)</th><td>@Format.Vnd(Model.DepositAmount)</td></tr>
+                        <tr><th>Còn lại bên mua thanh toán cho NCC theo hóa đơn</th><td>@Format.Vnd(Model.Total - Model.DepositAmount)</td></tr>
+                        <tr><th>Phí sàn 7%</th><td>@Format.Vnd(Model.PlatformFee) <span class="small text-muted">· trừ vào tiền cọc khi hoàn cho NCC</span></td></tr>
+                        <tr><th>Sàn hoàn cọc cho NCC</th><td>@Format.Vnd(Model.DepositAmount) − @Format.Vnd(Model.PlatformFee) = <strong>@Format.Vnd(Model.PayoutAmount)</strong></td></tr>
+                    </table>
+                </div>
+            </div>
+
+            @if (Model.DepositProofs.Any() || Model.InvoicePath != null || Model.PayoutProofPath != null)
+            {
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h5>Chứng từ giao dịch</h5>
+                        <ul class="mb-0 doc-list">
+                            @foreach (var p in Model.DepositProofs.OrderBy(p => p.Id))
+                            {
+                                <li><i class="bi bi-cash-stack"></i> Minh chứng đặt cọc @Format.Vnd(p.Amount) · @Format.Date(p.TransferDate) · <a href="@p.FilePath" target="_blank">xem</a> @(p.Note != null ? "· " + p.Note : "")</li>
+                            }
+                            @if (Model.InvoicePath != null)
+                            {
+                                <li><i class="bi bi-file-earmark-text"></i> Hóa đơn điện tử số @Model.InvoiceNo · @Format.Date(Model.InvoiceDate) · <a href="@Model.InvoicePath" target="_blank">xem</a></li>
+                            }
+                            @if (Model.PayoutProofPath != null)
+                            {
+                                <li><i class="bi bi-bank"></i> Minh chứng sàn hoàn cọc cho NCC @Format.Vnd(Model.PayoutAmount) · <a href="@Model.PayoutProofPath" target="_blank">xem</a></li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+            }
+
+            @if (Model.Complaints.Any())
+            {
+                <div class="card mb-4 border-danger">
+                    <div class="card-body">
+                        <h5 class="text-danger">Khiếu nại</h5>
+                        @foreach (var c in Model.Complaints)
+                        {
+                            <div class="border-bottom py-2 small">
+                                <span class="badge @Ui.Badge(c.Status)">@c.Status.Name()</span> <strong>@c.Reason</strong> · @Format.Stamp(c.CreatedAt)
+                                <div>@c.Detail</div>
+                                @if (c.AdminNote != null) { <div class="text-success">Kết luận: @c.AdminNote</div> }
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h6>@(isBuyer ? "Nhà cung cấp" : "Bên mua")</h6>
+                    @if (Model.IdentityRevealed)
+                    {
+                        <div class="fw-semibold">@partner.Name</div>
+                        <div class="small">MST: @partner.TaxCode</div>
+                        <div class="small">Đại diện: @partner.Representative</div>
+                        <div class="small"><i class="bi bi-telephone"></i> @partner.Phone</div>
+                        <div class="small"><i class="bi bi-envelope"></i> @partner.Email</div>
+                        <div class="small"><i class="bi bi-geo-alt"></i> @partner.Address</div>
+                    }
+                    else
+                    {
+                        <div class="fw-semibold">@partnerLabel</div>
+                        <div class="small text-muted"><i class="bi bi-lock"></i> Thông tin liên hệ sẽ được mở sau khi StockBridge duyệt cọc.</div>
+                    }
+                    @if (Model.Status != OrderStatus.Cancelled)
+                    {
+                        <a class="btn btn-outline-primary btn-sm w-100 mt-2" asp-controller="Chat" asp-action="Start" asp-route-lotId="@Model.LotId" asp-route-buyerId="@Model.BuyerCompanyId"><i class="bi bi-chat-dots"></i> @(isBuyer ? "Chat với nhà cung cấp" : "Chat với người mua")</a>
+                    }
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h6>Lịch sử trạng thái</h6>
+                    <ul class="timeline">
+                        @foreach (var h in Model.History.OrderBy(h => h.ChangedAt).ThenBy(h => h.Id))
+                        {
+                            <li>
+                                <div class="small fw-semibold">@h.Status.Name()</div>
+                                <div class="small text-muted">@Format.Stamp(h.ChangedAt)</div>
+                                @if (h.Note != null) { <div class="small">@h.Note</div> }
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+
+            <div class="d-grid gap-2">
+                @if (Model.Status is OrderStatus.AwaitingDeposit or OrderStatus.DepositSubmitted)
+                {
+                    <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('Hủy đơn này?')" class="d-grid gap-2">
+                        <input name="reason" class="form-control form-control-sm" placeholder="Lý do hủy" />
+                        <button class="btn btn-outline-secondary btn-sm">Hủy đơn</button>
+                    </form>
+                }
+                @if (OrderService.CanComplain(Model))
+                {
+                    <a class="btn btn-outline-danger btn-sm" asp-controller="Complaints" asp-action="Create" asp-route-orderId="@Model.Id"><i class="bi bi-flag"></i> Gửi khiếu nại</a>
+                }
+            </div>
+        </div>
+    </div>
+</div>

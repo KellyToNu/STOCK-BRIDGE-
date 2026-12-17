@@ -1,0 +1,25 @@
+@model List<Category>
+@{ ViewData["Title"] = "Ngành hàng"; var counts = (Dictionary<int, int>)ViewBag.Counts; }
+<div class="text-end mb-3"><a class="btn btn-primary btn-sm" asp-action="Edit"><i class="bi bi-plus-lg"></i> Thêm ngành hàng</a></div>
+<div class="card table-responsive">
+    <table class="table align-middle mb-0">
+        <thead class="table-light"><tr><th>Icon</th><th>Tên</th><th>Mô tả</th><th>Số lô</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var c in Model)
+            {
+                <tr>
+                    <td><i class="bi @c.Icon fs-5"></i></td>
+                    <td class="fw-semibold">@c.Name</td>
+                    <td class="small">@c.Description</td>
+                    <td>@(counts.TryGetValue(c.Id, out var n) ? n : 0)</td>
+                    <td class="text-end text-nowrap">
+                        <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@c.Id"><i class="bi bi-pencil"></i></a>
+                        <form asp-action="Delete" asp-route-id="@c.Id" method="post" class="d-inline" onsubmit="return confirm('Xóa ngành hàng này?')">
+                            <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

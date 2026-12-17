@@ -1,0 +1,48 @@
+@model RfqFormViewModel
+@{ ViewData["Title"] = "Gửi yêu cầu báo giá"; var lot = Model.Lot!; }
+<div class="container py-4" style="max-width: 900px">
+    <h2 class="section-title">Gửi yêu cầu báo giá (RFQ)</h2>
+    <div class="card mb-3">
+        <div class="card-body d-flex gap-3 align-items-center">
+            <img src="@lot.CoverImage" class="rounded" width="96" height="72" style="object-fit:cover" alt="" />
+            <div>
+                <div class="fw-semibold">@lot.Title</div>
+                <div class="small text-muted">Giá niêm yết @Format.Vnd(lot.UnitPrice)/@lot.Unit · còn @Format.Num(lot.RemainingQuantity) @lot.Unit · MOQ @Format.Num(lot.MinOrderQuantity)</div>
+            </div>
+        </div>
+    </div>
+    <form asp-action="Create" method="post" class="card">
+        <div class="card-body row g-3">
+            <input type="hidden" asp-for="LotId" />
+            <div asp-validation-summary="ModelOnly" class="text-danger small col-12"></div>
+            <div class="col-md-4">
+                <label asp-for="Quantity" class="form-label"></label>
+                <input asp-for="Quantity" class="form-control" min="1" max="@lot.RemainingQuantity" />
+                <span asp-validation-for="Quantity" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="ProposedPrice" class="form-label"></label>
+                <input asp-for="ProposedPrice" class="form-control" min="0" step="100" />
+            </div>
+            <div class="col-md-4">
+                <label asp-for="NeedBy" class="form-label"></label>
+                <input asp-for="NeedBy" class="form-control" />
+                <span asp-validation-for="NeedBy" class="text-danger small"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="DeliveryRegion" class="form-label"></label>
+                <input asp-for="DeliveryRegion" class="form-control" />
+                <span asp-validation-for="DeliveryRegion" class="text-danger small"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="Note" class="form-label"></label>
+                <textarea asp-for="Note" class="form-control" rows="4" placeholder="VD: Cần kiểm hàng tại kho, cần hóa đơn VAT, thanh toán 30% cọc - 70% khi nhận hàng..."></textarea>
+            </div>
+        </div>
+        <div class="card-footer bg-white text-end">
+            <a asp-controller="Lots" asp-action="Details" asp-route-id="@lot.Id" class="btn btn-link">Quay lại</a>
+            <button class="btn btn-primary"><i class="bi bi-send"></i> Gửi RFQ</button>
+        </div>
+    </form>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

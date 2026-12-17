@@ -1,0 +1,11 @@
+@model List<Order>
+@{ ViewData["Title"] = "Duyệt hóa đơn"; }
+<p class="text-muted small">Sau khi giao hàng, nhà cung cấp xuất hóa đơn điện tử cho bên mua và tải lên. Duyệt hóa đơn hợp lệ để chuyển sang bước hoàn cọc; nếu sai, yêu cầu nhà cung cấp xuất lại.</p>
+@if (!Model.Any()) { <div class="alert alert-light border">Không có hóa đơn nào đang chờ duyệt.</div> }
+@foreach (var o in Model)
+{
+    <div class="card mb-3"><div class="card-body">
+        <partial name="_OrderHead" model="o" />
+        <partial name="_Actions" model="o" />
+    </div></div>
+}

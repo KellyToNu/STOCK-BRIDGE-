@@ -1,0 +1,35 @@
+@model Lot
+@{
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var sold = Model.Quantity - Model.RemainingQuantity;
+    var leftPct = Model.Quantity > 0 ? (int)Math.Round(Model.RemainingQuantity * 100.0 / Model.Quantity) : 0;
+    var nearSoldOut = Model.Quantity > 0 && Model.RemainingQuantity <= Model.Quantity * 0.3;
+    var warnCond = Model.Condition is LotCondition.NearExpiry or LotCondition.NewDamagedPackaging;
+}
+<a class="sb-card" asp-controller="Lots" asp-action="Details" asp-route-id="@Model.Id" title="@Model.Title">
+    <div class="thumb-wrap">
+        <img src="@Model.CoverImage" alt="@Model.Title" loading="lazy" />
+        <span class="cond @(warnCond ? "warn" : "")">@Model.Condition.Name()</span>
+        @if (nearSoldOut && Model.RemainingQuantity > 0)
+        {
+            <span class="corner">Sắp<br />hết</span>
+        }
+    </div>
+    <div class="body">
+        <div class="ttl">@Model.Title</div>
+        @if (signedIn)
+        {
+            <div class="prc">@Format.Vnd(Model.UnitPrice)<small> /@Model.Unit</small></div>
+        }
+        else
+        {
+            <div><span class="lock"><i class="bi bi-lock-fill"></i> Đăng nhập xem giá</span></div>
+        }
+        <div class="moq">MOQ @Format.Num(Model.MinOrderQuantity) @Model.Unit@(sold > 0 ? $" · Đã bán {Format.Num(sold)}" : "")</div>
+        <div class="sb-stock"><i style="width:@(Math.Max(leftPct, 4))%"></i><span>Còn @Format.Num(Model.RemainingQuantity) @Model.Unit</span></div>
+        <div class="foot">
+            <span><i class="bi bi-geo-alt"></i> @Model.Region</span>
+            <span class="ok"><i class="bi bi-patch-check-fill"></i> @(Model.Company?.AnonCode ?? "Đã xác minh")</span>
+        </div>
+    </div>
+</a>
